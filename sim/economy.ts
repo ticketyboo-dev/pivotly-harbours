@@ -41,8 +41,8 @@ export function topLevelOf(map: Map<string, HarbourBlock>, cellId: number): numb
 
 export function createInitialMaterials(): Materials {
   return {
-    timber: 24,
-    stone: 24,
+    timber: 500,
+    stone: 500,
     harmony: 84,
   };
 }
@@ -130,8 +130,8 @@ export function replenishMaterials(
     }
   }
 
-  materials.timber = Math.min(120, materials.timber + 5 + Math.min(5, openWaterfront));
-  materials.stone = Math.min(120, materials.stone + 5 + Math.min(5, Math.floor(m.quayCount * 0.35)));
+  materials.timber = Math.min(999, materials.timber + 60 + Math.min(15, openWaterfront * 2));
+  materials.stone = Math.min(999, materials.stone + 60 + Math.min(15, Math.floor(m.quayCount)));
 
   const openRatio = m.quayCount > 0 ? openPlazas / m.quayCount : 0.4;
   let hDelta = openRatio >= 0.25 ? 1 : -1;

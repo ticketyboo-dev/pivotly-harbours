@@ -24,7 +24,7 @@ Open `http://127.0.0.1:5181/` to orbit the pair (or inspect via the automatic 2D
 ## Generate Custom 3-Day Runs & Gallery Previews
 
 ```bash
-# Default 3-day local simulation (12 runs, 4/day, max 4 ops/run, $0.02 enforced cap)
+# Default 3-day local simulation (18 runs, every 4h, max 6 ops/run, $0.02 enforced cap)
 npm run drip -- --reset --days 3
 
 # Live 3-day run via a single OpenRouter key (enforces hard $0.02 cap per harbour)

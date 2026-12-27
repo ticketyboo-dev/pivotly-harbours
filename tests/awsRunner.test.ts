@@ -104,7 +104,7 @@ describe('AWS Harbour Runner Security & Lifecycle Bubble', () => {
     expect(capped.store.valeB.days.at(-1)?.note).toBe('budget cap reached · hold');
   });
 
-  it('runs a full 12-turn 3-day sprint with daily supervisor reviews, archives to gallery, and rotates', async () => {
+  it('runs a full 18-turn 3-day sprint with daily supervisor reviews, archives to gallery, and rotates', async () => {
     let supervisorCalls = 0;
     const mockFetch: typeof fetch = async (_input, init) => {
       const parsedBody = JSON.parse(String(init?.body || '{}'));
@@ -133,36 +133,36 @@ describe('AWS Harbour Runner Security & Lifecycle Bubble', () => {
 
     let store: ExtendedDripStore | null = null;
     let gallery: GalleryStore | null = null;
-    const baseMs = Date.parse('2026-12-27T02:00:00Z');
+    const baseMs = Date.parse('2026-12-27T00:00:00Z');
 
-    // Run 12 turns (3 days × 4 runs/day every 6 hours)
+    // Run 18 turns (3 days × 6 runs/day every 4 hours)
     for (let t = 1; t <= MAX_TURNS; t++) {
       const res = await advanceHarbourSprint({
         currentStore: store,
         currentGallery: gallery,
         secrets: { openrouterApiKey: 'k-or' },
-        now: new Date(baseMs + t * 6 * 3600_000),
+        now: new Date(baseMs + t * 4 * 3600_000),
         fetchImpl: mockFetch,
       });
       store = res.store;
       expect(store.meta.currentDay).toBe(t);
     }
 
-    expect(MAX_TURNS).toBe(12);
+    expect(MAX_TURNS).toBe(18);
     expect(store!.valeA.modelName).toBe('Gemini Flash');
     expect(store!.valeB.modelName).toBe('gpt-oss-120b');
-    expect(store!.valeA.days.at(-1)?.turnLabel).toBe('Day 3 · R4');
+    expect(store!.valeA.days.at(-1)?.turnLabel).toBe('Day 3 · R6');
     // Daily supervisor ran at end of Day 1, Day 2, Day 3 (3 reviews × 2 harbours = 6 calls)
     expect(supervisorCalls).toBe(6);
     expect(store!.valeA.supervisorNotes?.length).toBe(3);
     expect(store!.valeA.supervisorNotes?.[0].steer).toContain('waterfront lighthouse');
 
-    // Tick 13 (6 hours after Day 3 R4): archives Sprint 1 pair to gallery and rotates to Sprint 2 pair!
+    // Tick 19 (4 hours after Day 3 R6): archives Sprint 1 pair to gallery and rotates to Sprint 2 pair!
     const rotated = await advanceHarbourSprint({
       currentStore: store,
       currentGallery: gallery,
       secrets: { openrouterApiKey: 'k-or' },
-      now: new Date(baseMs + 13 * 6 * 3600_000),
+      now: new Date(baseMs + 19 * 4 * 3600_000),
       fetchImpl: mockFetch,
     });
 

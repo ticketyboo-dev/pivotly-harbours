@@ -2,12 +2,15 @@
   "meta": {
     "gridSeed": 1337,
     "simSeed": 20261227,
-    "movesPerDay": 4,
+    "movesPerDay": 6,
     "mode": "live",
     "currentDay": 1,
     "sprintIndex": 0,
     "sprintId": "s000-2026-12-27",
-    "updatedAt": "2026-12-27T19:48:09.119Z"
+    "sprintDays": 3,
+    "runsPerDay": 6,
+    "maxTurns": 18,
+    "updatedAt": "2026-12-27T21:10:43.008Z"
   },
   "starter": [
     {
@@ -67,16 +70,16 @@
   ],
   "valeA": {
     "id": "A",
-    "harbourName": "Moorport",
-    "label": "Moorport",
+    "harbourName": "Gullport",
+    "label": "Gullport",
     "foreman": "Pivotly + Gemini Flash",
     "modelName": "Gemini Flash",
     "providerLabel": "Google via OpenRouter · Live 7d Sprint",
     "model": "google/gemini-3.5-flash-lite",
     "style": "sanctuary",
     "budgetCapUsd": 0.02,
-    "totalUsd": 0.000314,
-    "totalTokens": 430,
+    "totalUsd": 0.000582,
+    "totalTokens": 590,
     "totalBounces": 0,
     "tunedCount": 0,
     "passRate": 100,
@@ -142,10 +145,28 @@
         "color": "#DCD4C6"
       },
       {
+        "cellId": 277,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 191,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
         "cellId": 71,
         "level": 1,
         "kind": "house",
         "color": "#F4EFE4"
+      },
+      {
+        "cellId": 232,
+        "level": 1,
+        "kind": "workshop",
+        "color": "#D46E53"
       }
     ],
     "days": [
@@ -155,10 +176,10 @@
         "added": [],
         "bounces": [],
         "usd": 0,
-        "note": "Moorport chartered",
+        "note": "Gullport chartered",
         "pipeline": {
           "runId": "run-000",
-          "worktree": "wt/d00-a",
+          "gateContract": "pivotly-jankgate-v1",
           "tokensIn": 0,
           "tokensOut": 0,
           "usd": 0,
@@ -178,15 +199,15 @@
           "lighthouseCount": 0,
           "maxHeight": 2,
           "materials": {
-            "timber": 24,
-            "stone": 24,
+            "timber": 500,
+            "stone": 500,
             "harmony": 84
           }
         }
       },
       {
         "day": 1,
-        "turnLabel": "Day 1 AM",
+        "turnLabel": "Day 1 · R1",
         "added": [
           {
             "cellId": 276,
@@ -195,176 +216,13 @@
             "color": "#DCD4C6"
           },
           {
-            "cellId": 71,
-            "level": 1,
-            "kind": "house",
-            "color": "#F4EFE4"
-          }
-        ],
-        "bounces": [],
-        "usd": 0.000314,
-        "note": "Gemini Flash live",
-        "pipeline": {
-          "runId": "run-001",
-          "worktree": "wt/d01-a",
-          "tokensIn": 346,
-          "tokensOut": 84,
-          "usd": 0.000314,
-          "proposed": 2,
-          "accepted": 2,
-          "bounced": 0,
-          "tuned": false,
-          "passRate": 100,
-          "ciStatus": "shipped"
-        },
-        "metrics": {
-          "blockCount": 11,
-          "quayCount": 6,
-          "structureCount": 5,
-          "buildingCount": 4,
-          "workshopCount": 1,
-          "lighthouseCount": 0,
-          "maxHeight": 2,
-          "materials": {
-            "timber": 26,
-            "stone": 26,
-            "harmony": 85
-          }
-        }
-      }
-    ]
-  },
-  "valeB": {
-    "id": "B",
-    "harbourName": "Rookford",
-    "label": "Rookford",
-    "foreman": "Pivotly + gpt-oss-120b",
-    "modelName": "gpt-oss-120b",
-    "providerLabel": "Open Weights via OpenRouter · Live 7d Sprint",
-    "model": "openai/gpt-oss-120b",
-    "style": "spires",
-    "budgetCapUsd": 0.02,
-    "totalUsd": 0.000097,
-    "totalTokens": 547,
-    "totalBounces": 0,
-    "tunedCount": 0,
-    "passRate": 100,
-    "blocks": [
-      {
-        "cellId": 74,
-        "level": 0,
-        "kind": "quay",
-        "color": "#DCD4C6"
-      },
-      {
-        "cellId": 278,
-        "level": 0,
-        "kind": "quay",
-        "color": "#DCD4C6"
-      },
-      {
-        "cellId": 71,
-        "level": 0,
-        "kind": "quay",
-        "color": "#DCD4C6"
-      },
-      {
-        "cellId": 73,
-        "level": 0,
-        "kind": "quay",
-        "color": "#DCD4C6"
-      },
-      {
-        "cellId": 232,
-        "level": 0,
-        "kind": "quay",
-        "color": "#DCD4C6"
-      },
-      {
-        "cellId": 74,
-        "level": 1,
-        "kind": "house",
-        "color": "#F4EFE4"
-      },
-      {
-        "cellId": 74,
-        "level": 2,
-        "kind": "house",
-        "color": "#F4EFE4"
-      },
-      {
-        "cellId": 278,
-        "level": 1,
-        "kind": "workshop",
-        "color": "#D46E53"
-      },
-      {
-        "cellId": 73,
-        "level": 1,
-        "kind": "house",
-        "color": "#E8C27A"
-      },
-      {
-        "cellId": 276,
-        "level": 0,
-        "kind": "quay",
-        "color": "#DCD4C6"
-      },
-      {
-        "cellId": 71,
-        "level": 1,
-        "kind": "house",
-        "color": "#F4EFE4"
-      },
-      {
-        "cellId": 232,
-        "level": 1,
-        "kind": "workshop",
-        "color": "#D46E53"
-      }
-    ],
-    "days": [
-      {
-        "day": 0,
-        "turnLabel": "Day 0",
-        "added": [],
-        "bounces": [],
-        "usd": 0,
-        "note": "Rookford chartered",
-        "pipeline": {
-          "runId": "run-000",
-          "worktree": "wt/d00-b",
-          "tokensIn": 0,
-          "tokensOut": 0,
-          "usd": 0,
-          "proposed": 0,
-          "accepted": 0,
-          "bounced": 0,
-          "tuned": false,
-          "passRate": 100,
-          "ciStatus": "idle"
-        },
-        "metrics": {
-          "blockCount": 9,
-          "quayCount": 5,
-          "structureCount": 4,
-          "buildingCount": 3,
-          "workshopCount": 1,
-          "lighthouseCount": 0,
-          "maxHeight": 2,
-          "materials": {
-            "timber": 24,
-            "stone": 24,
-            "harmony": 84
-          }
-        }
-      },
-      {
-        "day": 1,
-        "turnLabel": "Day 1 AM",
-        "added": [
+            "cellId": 277,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
           {
-            "cellId": 276,
+            "cellId": 191,
             "level": 0,
             "kind": "quay",
             "color": "#DCD4C6"
@@ -383,33 +241,242 @@
           }
         ],
         "bounces": [],
-        "usd": 0.000097,
-        "note": "gpt-oss-120b live",
+        "usd": 0.000582,
+        "note": "Gemini Flash live",
         "pipeline": {
           "runId": "run-001",
-          "worktree": "wt/d01-b",
-          "tokensIn": 369,
-          "tokensOut": 178,
-          "usd": 0.000097,
-          "proposed": 3,
-          "accepted": 3,
+          "gateContract": "pivotly-jankgate-v1",
+          "generationId": "gen-1798405845-zjtmYIosb5cAoWQTprj7",
+          "costSource": "openrouter-billed",
+          "tokensIn": 406,
+          "tokensOut": 184,
+          "usd": 0.000582,
+          "proposed": 5,
+          "accepted": 5,
           "bounced": 0,
           "tuned": false,
           "passRate": 100,
           "ciStatus": "shipped"
         },
         "metrics": {
-          "blockCount": 12,
-          "quayCount": 6,
+          "blockCount": 14,
+          "quayCount": 8,
           "structureCount": 6,
           "buildingCount": 5,
           "workshopCount": 2,
           "lighthouseCount": 0,
           "maxHeight": 2,
           "materials": {
-            "timber": 21,
-            "stone": 23,
-            "harmony": 83
+            "timber": 553,
+            "stone": 554,
+            "harmony": 85
+          }
+        }
+      }
+    ]
+  },
+  "valeB": {
+    "id": "B",
+    "harbourName": "Rookhaven",
+    "label": "Rookhaven",
+    "foreman": "Pivotly + gpt-oss-120b",
+    "modelName": "gpt-oss-120b",
+    "providerLabel": "Open Weights via OpenRouter · Live 7d Sprint",
+    "model": "openai/gpt-oss-120b",
+    "style": "spires",
+    "budgetCapUsd": 0.02,
+    "totalUsd": 0.000047,
+    "totalTokens": 664,
+    "totalBounces": 0,
+    "tunedCount": 0,
+    "passRate": 100,
+    "blocks": [
+      {
+        "cellId": 74,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 278,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 71,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 73,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 232,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 74,
+        "level": 1,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 74,
+        "level": 2,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 278,
+        "level": 1,
+        "kind": "workshop",
+        "color": "#D46E53"
+      },
+      {
+        "cellId": 73,
+        "level": 1,
+        "kind": "house",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 276,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 277,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 191,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 71,
+        "level": 1,
+        "kind": "house",
+        "color": "#D46E53"
+      },
+      {
+        "cellId": 232,
+        "level": 1,
+        "kind": "workshop",
+        "color": "#9CB8C9"
+      }
+    ],
+    "days": [
+      {
+        "day": 0,
+        "turnLabel": "Day 0",
+        "added": [],
+        "bounces": [],
+        "usd": 0,
+        "note": "Rookhaven chartered",
+        "pipeline": {
+          "runId": "run-000",
+          "gateContract": "pivotly-jankgate-v1",
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "usd": 0,
+          "proposed": 0,
+          "accepted": 0,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 100,
+          "ciStatus": "idle"
+        },
+        "metrics": {
+          "blockCount": 9,
+          "quayCount": 5,
+          "structureCount": 4,
+          "buildingCount": 3,
+          "workshopCount": 1,
+          "lighthouseCount": 0,
+          "maxHeight": 2,
+          "materials": {
+            "timber": 500,
+            "stone": 500,
+            "harmony": 84
+          }
+        }
+      },
+      {
+        "day": 1,
+        "turnLabel": "Day 1 · R1",
+        "added": [
+          {
+            "cellId": 276,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 277,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 191,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 71,
+            "level": 1,
+            "kind": "house",
+            "color": "#D46E53"
+          },
+          {
+            "cellId": 232,
+            "level": 1,
+            "kind": "workshop",
+            "color": "#9CB8C9"
+          }
+        ],
+        "bounces": [],
+        "usd": 0.000047,
+        "note": "gpt-oss-120b live",
+        "pipeline": {
+          "runId": "run-001",
+          "gateContract": "pivotly-jankgate-v1",
+          "generationId": "gen-1798405845-bhijKViiexm8zPWBzdtV",
+          "costSource": "openrouter-billed",
+          "tokensIn": 430,
+          "tokensOut": 234,
+          "usd": 0.000047,
+          "proposed": 5,
+          "accepted": 5,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 100,
+          "ciStatus": "shipped"
+        },
+        "metrics": {
+          "blockCount": 14,
+          "quayCount": 8,
+          "structureCount": 6,
+          "buildingCount": 5,
+          "workshopCount": 2,
+          "lighthouseCount": 0,
+          "maxHeight": 2,
+          "materials": {
+            "timber": 553,
+            "stone": 554,
+            "harmony": 85
           }
         }
       }

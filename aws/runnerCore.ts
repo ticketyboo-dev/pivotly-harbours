@@ -25,9 +25,9 @@ import type {
 
 export const GRID_SEED = 1337;
 export const SPRINT_DAYS = 3;
-export const RUNS_PER_DAY = 4; // Every 6 hours: 02:00, 08:00, 14:00, 20:00 UTC
-export const MAX_TURNS = SPRINT_DAYS * RUNS_PER_DAY; // 12 runs = 3.0 days
-export const MOVES_PER_TURN = 4;
+export const RUNS_PER_DAY = 6; // Every 4 hours: 00:00, 04:00, 08:00, 12:00, 16:00, 20:00 UTC
+export const MAX_TURNS = SPRINT_DAYS * RUNS_PER_DAY; // 18 runs = 3.0 days
+export const MOVES_PER_TURN = 6;
 export const BUDGET_CAP_USD = 0.02;
 export const MAX_GALLERY_RUNS = 24;
 export const LLM_TIMEOUT_MS = 20_000;
@@ -561,17 +561,24 @@ async function runSingleValeTurn(
     ? `Daily supervisor review (Day ${latestSup.day}, verdict=${latestSup.verdict}, score=${latestSup.score}/10): ${latestSup.steer}`
     : '';
 
+  const phaseBrief = turn <= RUNS_PER_DAY
+    ? 'Phase 1 (Day 1 — Footprint): expand organic curved waterfront quays, workshops, and starter cottages around the bay.'
+    : turn <= RUNS_PER_DAY * 2
+      ? 'Phase 2 (Day 2 — Character): build stepped vertical townhouses (L2-L4), level-2 sky-bridge arcades over lanes, and varied coastal plaster tones.'
+      : 'Phase 3 (Day 3 — Skyline): crown the waterfront headland with a lighthouse (L3+ waterfront), build a focal inner spire (L4-L6 with >=3 adjacent quays), and refine the skyline.';
+
   const prompt = [
     `You are managing the coastal harbour "${vale.harbourName}" under Pivotly governed controls (turn ${turn} of ${MAX_TURNS}, ${turnLabel}).`,
-    `Return strict JSON {"directives":[...]} with 1 to ${MOVES_PER_TURN} calm moves (or [{"op":"leave_alone"}]).`,
+    phaseBrief,
+    `Return strict JSON {"directives":[...]} with 4 to ${MOVES_PER_TURN} purposeful moves to grow an intricate, multi-tiered coastal harbour (or [{"op":"leave_alone"}] only if the town is genuinely complete).`,
     bounceHint,
     supervisorHint,
     'Allowed ops:',
-    `- {"op":"place_quay","cellId":<int>} from connected candidates (blocked if >=5 open quays unbuilt): ${JSON.stringify(cands.quays.slice(0, 12))}`,
-    `- {"op":"place_house","cellId":<int>,"color":<hex>,"kind":"house"|"workshop"|"lighthouse"} from openPlots: ${JSON.stringify(cands.openPlots.slice(0, 10))}, stackable: ${JSON.stringify(cands.stackable.slice(0, 10))}, waterfront lighthouses: ${JSON.stringify(cands.lighthouses.slice(0, 6))}`,
-    `- {"op":"place_arcade","cellId":<int>,"color":<hex>} from: ${JSON.stringify(cands.arcades.slice(0, 6))}`,
+    `- {"op":"place_quay","cellId":<int>} from connected candidates (blocked if >=5 open quays unbuilt): ${JSON.stringify(cands.quays.slice(0, 14))}`,
+    `- {"op":"place_house","cellId":<int>,"color":<hex>,"kind":"house"|"workshop"|"lighthouse"} from openPlots: ${JSON.stringify(cands.openPlots.slice(0, 12))}, stackable: ${JSON.stringify(cands.stackable.slice(0, 12))}, waterfront lighthouses: ${JSON.stringify(cands.lighthouses.slice(0, 8))}`,
+    `- {"op":"place_arcade","cellId":<int>,"color":<hex>} from: ${JSON.stringify(cands.arcades.slice(0, 8))}`,
     `Allowed wall hexes: ${JSON.stringify(profile.palette)} (full palette: ${SCANDI_PALETTE.map(s => s.wall).join(', ')})`,
-    `Available materials: ${JSON.stringify(mat)}, current blocks=${map.size}, openPlots=${cands.openPlots.length}. Keep waterfront balanced with varied heights, workshops, and a beacon.`,
+    `Current blocks=${map.size}, openPlots=${cands.openPlots.length}. Materials are ample; only real API spend ($${vale.budgetCapUsd.toFixed(2)} cap) and JankGate structural laws constrain you.`,
   ].filter(Boolean).join('\n');
 
   const liveRes = await callProviderJson(profile, prompt, 900, 0.7, secrets, fetchImpl);
@@ -919,7 +926,7 @@ export async function advanceHarbourSprint(params: {
   const now = params.now || new Date();
   const roster = params.roster || DEFAULT_ROSTER;
   const fetchImpl = params.fetchImpl || fetch;
-  const minIntervalMs = (params.minIntervalMinutes ?? 180) * 60_000;
+  const minIntervalMs = (params.minIntervalMinutes ?? 120) * 60_000;
 
   let store = params.currentStore;
   let gallery = params.currentGallery;
