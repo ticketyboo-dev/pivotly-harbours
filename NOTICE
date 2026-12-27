@@ -1,0 +1,9 @@
+Pivotly Harbours (Clean-Room 3D Coastal Harbour Bench)
+Copyright 2026 Ian Horne (ticketyboo.dev)
+
+Licensed under the Apache License, Version 2.0. See the LICENSE file in the
+repository root or https://www.apache.org/licenses/LICENSE-2.0.
+
+This engine is a clean-room TypeScript and Three.js implementation with zero
+external 3D model or texture assets. The irregular quad-grid relaxation follows
+publicly documented hexagonal-triangle pairing and Laplacian relaxation methods.

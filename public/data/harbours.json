@@ -1,0 +1,2415 @@
+{
+  "meta": {
+    "gridSeed": 1337,
+    "simSeed": 20261227,
+    "movesPerDay": 4,
+    "mode": "local-sim",
+    "currentDay": 14,
+    "updatedAt": "2026-12-27T17:13:21.636Z"
+  },
+  "starter": [
+    {
+      "cellId": 74,
+      "level": 0,
+      "kind": "quay",
+      "color": "#DCD4C6"
+    },
+    {
+      "cellId": 278,
+      "level": 0,
+      "kind": "quay",
+      "color": "#DCD4C6"
+    },
+    {
+      "cellId": 71,
+      "level": 0,
+      "kind": "quay",
+      "color": "#DCD4C6"
+    },
+    {
+      "cellId": 73,
+      "level": 0,
+      "kind": "quay",
+      "color": "#DCD4C6"
+    },
+    {
+      "cellId": 232,
+      "level": 0,
+      "kind": "quay",
+      "color": "#DCD4C6"
+    },
+    {
+      "cellId": 74,
+      "level": 1,
+      "kind": "house",
+      "color": "#F4EFE4"
+    },
+    {
+      "cellId": 74,
+      "level": 2,
+      "kind": "house",
+      "color": "#F4EFE4"
+    },
+    {
+      "cellId": 278,
+      "level": 1,
+      "kind": "workshop",
+      "color": "#D46E53"
+    },
+    {
+      "cellId": 73,
+      "level": 1,
+      "kind": "house",
+      "color": "#E8C27A"
+    }
+  ],
+  "valeA": {
+    "id": "A",
+    "harbourName": "Brineshore",
+    "label": "Brineshore",
+    "foreman": "Pivotly + Gemini Flash",
+    "model": "gemini-2.5-flash",
+    "style": "sanctuary",
+    "budgetCapUsd": 0.02,
+    "totalUsd": 0.01017,
+    "totalTokens": 13651,
+    "totalBounces": 5,
+    "tunedCount": 5,
+    "passRate": 91,
+    "blocks": [
+      {
+        "cellId": 74,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 278,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 71,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 73,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 232,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 74,
+        "level": 1,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 74,
+        "level": 2,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 278,
+        "level": 1,
+        "kind": "workshop",
+        "color": "#D46E53"
+      },
+      {
+        "cellId": 73,
+        "level": 1,
+        "kind": "house",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 276,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 231,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 277,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 278,
+        "level": 2,
+        "kind": "house",
+        "color": "#D46E53"
+      },
+      {
+        "cellId": 74,
+        "level": 3,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 191,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 233,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 192,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 234,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 232,
+        "level": 1,
+        "kind": "workshop",
+        "color": "#EAD6B7"
+      },
+      {
+        "cellId": 278,
+        "level": 3,
+        "kind": "house",
+        "color": "#D46E53"
+      },
+      {
+        "cellId": 71,
+        "level": 1,
+        "kind": "house",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 190,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 201,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 192,
+        "level": 1,
+        "kind": "house",
+        "color": "#EAD6B7"
+      },
+      {
+        "cellId": 192,
+        "level": 2,
+        "kind": "house",
+        "color": "#EAD6B7"
+      },
+      {
+        "cellId": 129,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 199,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 277,
+        "level": 1,
+        "kind": "workshop",
+        "color": "#EAD6B7"
+      },
+      {
+        "cellId": 192,
+        "level": 3,
+        "kind": "lighthouse",
+        "color": "#EAD6B7"
+      },
+      {
+        "cellId": 128,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 201,
+        "level": 1,
+        "kind": "workshop",
+        "color": "#D46E53"
+      },
+      {
+        "cellId": 14,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 191,
+        "level": 1,
+        "kind": "workshop",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 210,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 189,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 211,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 15,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 227,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 67,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 14,
+        "level": 1,
+        "kind": "house",
+        "color": "#EAD6B7"
+      },
+      {
+        "cellId": 277,
+        "level": 2,
+        "kind": "house",
+        "color": "#EAD6B7"
+      },
+      {
+        "cellId": 73,
+        "level": 2,
+        "kind": "house",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 14,
+        "level": 2,
+        "kind": "house",
+        "color": "#EAD6B7"
+      },
+      {
+        "cellId": 72,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 210,
+        "level": 1,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 274,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 14,
+        "level": 3,
+        "kind": "house",
+        "color": "#EAD6B7"
+      },
+      {
+        "cellId": 190,
+        "level": 1,
+        "kind": "workshop",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 129,
+        "level": 1,
+        "kind": "house",
+        "color": "#A9C7B1"
+      },
+      {
+        "cellId": 234,
+        "level": 1,
+        "kind": "house",
+        "color": "#D46E53"
+      },
+      {
+        "cellId": 217,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 35,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 200,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 228,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 126,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 208,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      }
+    ],
+    "days": [
+      {
+        "day": 0,
+        "turnLabel": "Day 0",
+        "added": [],
+        "bounces": [],
+        "usd": 0,
+        "note": "Brineshore chartered",
+        "pipeline": {
+          "runId": "run-000",
+          "worktree": "wt/d00-a",
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "usd": 0,
+          "proposed": 0,
+          "accepted": 0,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 100,
+          "ciStatus": "idle"
+        },
+        "metrics": {
+          "blockCount": 9,
+          "quayCount": 5,
+          "structureCount": 4,
+          "buildingCount": 3,
+          "workshopCount": 1,
+          "lighthouseCount": 0,
+          "maxHeight": 2,
+          "materials": {
+            "timber": 24,
+            "stone": 24,
+            "harmony": 84
+          }
+        }
+      },
+      {
+        "day": 1,
+        "turnLabel": "Day 1 AM",
+        "added": [
+          {
+            "cellId": 276,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 231,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 277,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "ALREADY_OCCUPIED",
+            "detail": "quay exists at cell 231"
+          }
+        ],
+        "usd": 0.00062,
+        "note": "sanctuary · 4 ops",
+        "pipeline": {
+          "runId": "run-001",
+          "worktree": "wt/d01-a",
+          "tokensIn": 690,
+          "tokensOut": 165,
+          "usd": 0.00062,
+          "proposed": 4,
+          "accepted": 3,
+          "bounced": 1,
+          "tuned": true,
+          "passRate": 75,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 12,
+          "quayCount": 8,
+          "structureCount": 4,
+          "buildingCount": 3,
+          "workshopCount": 1,
+          "lighthouseCount": 0,
+          "maxHeight": 2,
+          "materials": {
+            "timber": 28,
+            "stone": 22,
+            "harmony": 85
+          }
+        }
+      },
+      {
+        "day": 2,
+        "turnLabel": "Day 1 PM",
+        "added": [
+          {
+            "cellId": 278,
+            "level": 2,
+            "kind": "house",
+            "color": "#D46E53"
+          },
+          {
+            "cellId": 74,
+            "level": 3,
+            "kind": "house",
+            "color": "#F4EFE4"
+          },
+          {
+            "cellId": 191,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "LIGHTHOUSE_NEEDS_WATERFRONT",
+            "detail": "lighthouse requires waterfront & L>=3 (got L1)"
+          }
+        ],
+        "usd": 0.000796,
+        "note": "sanctuary · 4 ops",
+        "pipeline": {
+          "runId": "run-002",
+          "worktree": "wt/d02-a",
+          "tokensIn": 827,
+          "tokensOut": 219,
+          "usd": 0.000796,
+          "proposed": 4,
+          "accepted": 3,
+          "bounced": 1,
+          "tuned": true,
+          "passRate": 75,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 15,
+          "quayCount": 9,
+          "structureCount": 6,
+          "buildingCount": 3,
+          "workshopCount": 1,
+          "lighthouseCount": 0,
+          "maxHeight": 3,
+          "materials": {
+            "timber": 30,
+            "stone": 23,
+            "harmony": 86
+          }
+        }
+      },
+      {
+        "day": 3,
+        "turnLabel": "Day 2 AM",
+        "added": [
+          {
+            "cellId": 233,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 192,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 234,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "ALREADY_OCCUPIED",
+            "detail": "quay exists at cell 233"
+          }
+        ],
+        "usd": 0.000698,
+        "note": "sanctuary · 4 ops",
+        "pipeline": {
+          "runId": "run-003",
+          "worktree": "wt/d03-a",
+          "tokensIn": 861,
+          "tokensOut": 176,
+          "usd": 0.000698,
+          "proposed": 4,
+          "accepted": 3,
+          "bounced": 1,
+          "tuned": true,
+          "passRate": 75,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 18,
+          "quayCount": 12,
+          "structureCount": 6,
+          "buildingCount": 3,
+          "workshopCount": 1,
+          "lighthouseCount": 0,
+          "maxHeight": 3,
+          "materials": {
+            "timber": 34,
+            "stone": 23,
+            "harmony": 87
+          }
+        }
+      },
+      {
+        "day": 4,
+        "turnLabel": "Day 2 PM",
+        "added": [
+          {
+            "cellId": 232,
+            "level": 1,
+            "kind": "workshop",
+            "color": "#EAD6B7"
+          },
+          {
+            "cellId": 278,
+            "level": 3,
+            "kind": "house",
+            "color": "#D46E53"
+          },
+          {
+            "cellId": 71,
+            "level": 1,
+            "kind": "house",
+            "color": "#E8C27A"
+          },
+          {
+            "cellId": 190,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          }
+        ],
+        "bounces": [],
+        "usd": 0.000821,
+        "note": "sanctuary · 4 ops",
+        "pipeline": {
+          "runId": "run-004",
+          "worktree": "wt/d04-a",
+          "tokensIn": 880,
+          "tokensOut": 223,
+          "usd": 0.000821,
+          "proposed": 4,
+          "accepted": 4,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 81,
+          "ciStatus": "shipped"
+        },
+        "metrics": {
+          "blockCount": 22,
+          "quayCount": 13,
+          "structureCount": 9,
+          "buildingCount": 5,
+          "workshopCount": 2,
+          "lighthouseCount": 0,
+          "maxHeight": 3,
+          "materials": {
+            "timber": 32,
+            "stone": 22,
+            "harmony": 88
+          }
+        }
+      },
+      {
+        "day": 5,
+        "turnLabel": "Day 3 AM",
+        "added": [
+          {
+            "cellId": 201,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 192,
+            "level": 1,
+            "kind": "house",
+            "color": "#EAD6B7"
+          },
+          {
+            "cellId": 192,
+            "level": 2,
+            "kind": "house",
+            "color": "#EAD6B7"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "LIGHTHOUSE_NEEDS_WATERFRONT",
+            "detail": "lighthouse requires waterfront & L>=3 (got L1)"
+          }
+        ],
+        "usd": 0.000831,
+        "note": "sanctuary · 4 ops",
+        "pipeline": {
+          "runId": "run-005",
+          "worktree": "wt/d05-a",
+          "tokensIn": 888,
+          "tokensOut": 226,
+          "usd": 0.000831,
+          "proposed": 4,
+          "accepted": 3,
+          "bounced": 1,
+          "tuned": true,
+          "passRate": 80,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 25,
+          "quayCount": 14,
+          "structureCount": 11,
+          "buildingCount": 6,
+          "workshopCount": 2,
+          "lighthouseCount": 0,
+          "maxHeight": 3,
+          "materials": {
+            "timber": 34,
+            "stone": 24,
+            "harmony": 89
+          }
+        }
+      },
+      {
+        "day": 6,
+        "turnLabel": "Day 3 PM",
+        "added": [
+          {
+            "cellId": 129,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 199,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 277,
+            "level": 1,
+            "kind": "workshop",
+            "color": "#EAD6B7"
+          },
+          {
+            "cellId": 192,
+            "level": 3,
+            "kind": "lighthouse",
+            "color": "#EAD6B7"
+          }
+        ],
+        "bounces": [],
+        "usd": 0.000812,
+        "note": "sanctuary · 4 ops",
+        "pipeline": {
+          "runId": "run-006",
+          "worktree": "wt/d06-a",
+          "tokensIn": 757,
+          "tokensOut": 234,
+          "usd": 0.000812,
+          "proposed": 4,
+          "accepted": 4,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 83,
+          "ciStatus": "shipped"
+        },
+        "metrics": {
+          "blockCount": 29,
+          "quayCount": 16,
+          "structureCount": 13,
+          "buildingCount": 7,
+          "workshopCount": 3,
+          "lighthouseCount": 1,
+          "maxHeight": 3,
+          "materials": {
+            "timber": 32,
+            "stone": 18,
+            "harmony": 91
+          }
+        }
+      },
+      {
+        "day": 7,
+        "turnLabel": "Day 4 AM",
+        "added": [
+          {
+            "cellId": 128,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 201,
+            "level": 1,
+            "kind": "workshop",
+            "color": "#D46E53"
+          },
+          {
+            "cellId": 14,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 191,
+            "level": 1,
+            "kind": "workshop",
+            "color": "#E8C27A"
+          }
+        ],
+        "bounces": [],
+        "usd": 0.000634,
+        "note": "sanctuary · 4 ops",
+        "pipeline": {
+          "runId": "run-007",
+          "worktree": "wt/d07-a",
+          "tokensIn": 896,
+          "tokensOut": 146,
+          "usd": 0.000634,
+          "proposed": 4,
+          "accepted": 4,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 86,
+          "ciStatus": "shipped"
+        },
+        "metrics": {
+          "blockCount": 33,
+          "quayCount": 18,
+          "structureCount": 15,
+          "buildingCount": 9,
+          "workshopCount": 5,
+          "lighthouseCount": 1,
+          "maxHeight": 3,
+          "materials": {
+            "timber": 30,
+            "stone": 16,
+            "harmony": 93
+          }
+        }
+      },
+      {
+        "day": 8,
+        "turnLabel": "Day 4 PM",
+        "added": [
+          {
+            "cellId": 210,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 189,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 211,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 15,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          }
+        ],
+        "bounces": [],
+        "usd": 0.00073,
+        "note": "sanctuary · 4 ops",
+        "pipeline": {
+          "runId": "run-008",
+          "worktree": "wt/d08-a",
+          "tokensIn": 849,
+          "tokensOut": 190,
+          "usd": 0.00073,
+          "proposed": 4,
+          "accepted": 4,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 88,
+          "ciStatus": "shipped"
+        },
+        "metrics": {
+          "blockCount": 37,
+          "quayCount": 22,
+          "structureCount": 15,
+          "buildingCount": 9,
+          "workshopCount": 5,
+          "lighthouseCount": 1,
+          "maxHeight": 3,
+          "materials": {
+            "timber": 32,
+            "stone": 14,
+            "harmony": 95
+          }
+        }
+      },
+      {
+        "day": 9,
+        "turnLabel": "Day 5 AM",
+        "added": [
+          {
+            "cellId": 227,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 67,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 14,
+            "level": 1,
+            "kind": "house",
+            "color": "#EAD6B7"
+          },
+          {
+            "cellId": 277,
+            "level": 2,
+            "kind": "house",
+            "color": "#EAD6B7"
+          }
+        ],
+        "bounces": [],
+        "usd": 0.0008,
+        "note": "sanctuary · 4 ops",
+        "pipeline": {
+          "runId": "run-009",
+          "worktree": "wt/d09-a",
+          "tokensIn": 735,
+          "tokensOut": 232,
+          "usd": 0.0008,
+          "proposed": 4,
+          "accepted": 4,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 89,
+          "ciStatus": "shipped"
+        },
+        "metrics": {
+          "blockCount": 41,
+          "quayCount": 24,
+          "structureCount": 17,
+          "buildingCount": 10,
+          "workshopCount": 5,
+          "lighthouseCount": 1,
+          "maxHeight": 3,
+          "materials": {
+            "timber": 32,
+            "stone": 14,
+            "harmony": 97
+          }
+        }
+      },
+      {
+        "day": 10,
+        "turnLabel": "Day 5 PM",
+        "added": [
+          {
+            "cellId": 73,
+            "level": 2,
+            "kind": "house",
+            "color": "#E8C27A"
+          },
+          {
+            "cellId": 14,
+            "level": 2,
+            "kind": "house",
+            "color": "#EAD6B7"
+          },
+          {
+            "cellId": 72,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 210,
+            "level": 1,
+            "kind": "house",
+            "color": "#F4EFE4"
+          }
+        ],
+        "bounces": [],
+        "usd": 0.00071,
+        "note": "sanctuary · 4 ops",
+        "pipeline": {
+          "runId": "run-010",
+          "worktree": "wt/d10-a",
+          "tokensIn": 724,
+          "tokensOut": 197,
+          "usd": 0.00071,
+          "proposed": 4,
+          "accepted": 4,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 90,
+          "ciStatus": "shipped"
+        },
+        "metrics": {
+          "blockCount": 45,
+          "quayCount": 25,
+          "structureCount": 20,
+          "buildingCount": 11,
+          "workshopCount": 5,
+          "lighthouseCount": 1,
+          "maxHeight": 3,
+          "materials": {
+            "timber": 31,
+            "stone": 15,
+            "harmony": 99
+          }
+        }
+      },
+      {
+        "day": 11,
+        "turnLabel": "Day 6 AM",
+        "added": [
+          {
+            "cellId": 274,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 14,
+            "level": 3,
+            "kind": "house",
+            "color": "#EAD6B7"
+          },
+          {
+            "cellId": 190,
+            "level": 1,
+            "kind": "workshop",
+            "color": "#F4EFE4"
+          },
+          {
+            "cellId": 129,
+            "level": 1,
+            "kind": "house",
+            "color": "#A9C7B1"
+          }
+        ],
+        "bounces": [],
+        "usd": 0.00081,
+        "note": "sanctuary · 4 ops",
+        "pipeline": {
+          "runId": "run-011",
+          "worktree": "wt/d11-a",
+          "tokensIn": 751,
+          "tokensOut": 234,
+          "usd": 0.00081,
+          "proposed": 4,
+          "accepted": 4,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 91,
+          "ciStatus": "shipped"
+        },
+        "metrics": {
+          "blockCount": 49,
+          "quayCount": 26,
+          "structureCount": 23,
+          "buildingCount": 13,
+          "workshopCount": 6,
+          "lighthouseCount": 1,
+          "maxHeight": 3,
+          "materials": {
+            "timber": 29,
+            "stone": 15,
+            "harmony": 100
+          }
+        }
+      },
+      {
+        "day": 12,
+        "turnLabel": "Day 6 PM",
+        "added": [],
+        "bounces": [],
+        "usd": 0.00042,
+        "note": "restraint · no-op",
+        "pipeline": {
+          "runId": "run-012",
+          "worktree": "wt/d12-a",
+          "tokensIn": 520,
+          "tokensOut": 42,
+          "usd": 0.00042,
+          "proposed": 1,
+          "accepted": 1,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 91,
+          "ciStatus": "idle"
+        },
+        "metrics": {
+          "blockCount": 49,
+          "quayCount": 26,
+          "structureCount": 23,
+          "buildingCount": 13,
+          "workshopCount": 6,
+          "lighthouseCount": 1,
+          "maxHeight": 3,
+          "materials": {
+            "timber": 39,
+            "stone": 25,
+            "harmony": 100
+          }
+        }
+      },
+      {
+        "day": 13,
+        "turnLabel": "Day 7 AM",
+        "added": [
+          {
+            "cellId": 234,
+            "level": 1,
+            "kind": "house",
+            "color": "#D46E53"
+          },
+          {
+            "cellId": 217,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 35,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "ALREADY_OCCUPIED",
+            "detail": "quay exists at cell 35"
+          }
+        ],
+        "usd": 0.000802,
+        "note": "sanctuary · 4 ops",
+        "pipeline": {
+          "runId": "run-013",
+          "worktree": "wt/d13-a",
+          "tokensIn": 872,
+          "tokensOut": 216,
+          "usd": 0.000802,
+          "proposed": 4,
+          "accepted": 3,
+          "bounced": 1,
+          "tuned": true,
+          "passRate": 90,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 52,
+          "quayCount": 28,
+          "structureCount": 24,
+          "buildingCount": 14,
+          "workshopCount": 6,
+          "lighthouseCount": 1,
+          "maxHeight": 3,
+          "materials": {
+            "timber": 42,
+            "stone": 27,
+            "harmony": 100
+          }
+        }
+      },
+      {
+        "day": 14,
+        "turnLabel": "Day 7 PM",
+        "added": [
+          {
+            "cellId": 200,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 228,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 126,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 208,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          }
+        ],
+        "bounces": [],
+        "usd": 0.000686,
+        "note": "sanctuary · 4 ops",
+        "pipeline": {
+          "runId": "run-014",
+          "worktree": "wt/d14-a",
+          "tokensIn": 712,
+          "tokensOut": 189,
+          "usd": 0.000686,
+          "proposed": 4,
+          "accepted": 4,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 91,
+          "ciStatus": "shipped"
+        },
+        "metrics": {
+          "blockCount": 56,
+          "quayCount": 32,
+          "structureCount": 24,
+          "buildingCount": 14,
+          "workshopCount": 6,
+          "lighthouseCount": 1,
+          "maxHeight": 3,
+          "materials": {
+            "timber": 44,
+            "stone": 25,
+            "harmony": 100
+          }
+        }
+      }
+    ]
+  },
+  "valeB": {
+    "id": "B",
+    "harbourName": "Oakbay",
+    "label": "Oakbay",
+    "foreman": "Pivotly + gpt-oss-120b",
+    "model": "openai/gpt-oss-120b",
+    "style": "spires",
+    "budgetCapUsd": 0.02,
+    "totalUsd": 0.003217,
+    "totalTokens": 13660,
+    "totalBounces": 18,
+    "tunedCount": 11,
+    "passRate": 68,
+    "blocks": [
+      {
+        "cellId": 74,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 278,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 71,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 73,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 232,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 74,
+        "level": 1,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 74,
+        "level": 2,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 278,
+        "level": 1,
+        "kind": "workshop",
+        "color": "#D46E53"
+      },
+      {
+        "cellId": 73,
+        "level": 1,
+        "kind": "house",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 278,
+        "level": 2,
+        "kind": "house",
+        "color": "#D46E53"
+      },
+      {
+        "cellId": 233,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 74,
+        "level": 3,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 74,
+        "level": 4,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 278,
+        "level": 3,
+        "kind": "house",
+        "color": "#D46E53"
+      },
+      {
+        "cellId": 231,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 277,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 278,
+        "level": 4,
+        "kind": "house",
+        "color": "#D46E53"
+      },
+      {
+        "cellId": 74,
+        "level": 5,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 233,
+        "level": 1,
+        "kind": "workshop",
+        "color": "#9CB8C9"
+      },
+      {
+        "cellId": 73,
+        "level": 2,
+        "kind": "house",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 73,
+        "level": 3,
+        "kind": "house",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 233,
+        "level": 2,
+        "kind": "house",
+        "color": "#9CB8C9"
+      },
+      {
+        "cellId": 277,
+        "level": 1,
+        "kind": "house",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 231,
+        "level": 1,
+        "kind": "house",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 232,
+        "level": 1,
+        "kind": "workshop",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 231,
+        "level": 2,
+        "kind": "house",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 277,
+        "level": 2,
+        "kind": "house",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 277,
+        "level": 3,
+        "kind": "lighthouse",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 233,
+        "level": 3,
+        "kind": "lighthouse",
+        "color": "#9CB8C9"
+      },
+      {
+        "cellId": 232,
+        "level": 2,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 71,
+        "level": 1,
+        "kind": "house",
+        "color": "#9CB8C9"
+      },
+      {
+        "cellId": 276,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 74,
+        "level": 6,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 73,
+        "level": 4,
+        "kind": "house",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 276,
+        "level": 2,
+        "kind": "arcade",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 233,
+        "level": 4,
+        "kind": "house",
+        "color": "#9CB8C9"
+      },
+      {
+        "cellId": 71,
+        "level": 2,
+        "kind": "house",
+        "color": "#9CB8C9"
+      },
+      {
+        "cellId": 233,
+        "level": 5,
+        "kind": "house",
+        "color": "#9CB8C9"
+      },
+      {
+        "cellId": 190,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 191,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 232,
+        "level": 3,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 191,
+        "level": 2,
+        "kind": "arcade",
+        "color": "#D46E53"
+      },
+      {
+        "cellId": 190,
+        "level": 1,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 73,
+        "level": 5,
+        "kind": "house",
+        "color": "#E8C27A"
+      },
+      {
+        "cellId": 72,
+        "level": 0,
+        "kind": "quay",
+        "color": "#DCD4C6"
+      },
+      {
+        "cellId": 72,
+        "level": 1,
+        "kind": "house",
+        "color": "#F4EFE4"
+      },
+      {
+        "cellId": 73,
+        "level": 6,
+        "kind": "house",
+        "color": "#E8C27A"
+      }
+    ],
+    "days": [
+      {
+        "day": 0,
+        "turnLabel": "Day 0",
+        "added": [],
+        "bounces": [],
+        "usd": 0,
+        "note": "Oakbay chartered",
+        "pipeline": {
+          "runId": "run-000",
+          "worktree": "wt/d00-b",
+          "tokensIn": 0,
+          "tokensOut": 0,
+          "usd": 0,
+          "proposed": 0,
+          "accepted": 0,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 100,
+          "ciStatus": "idle"
+        },
+        "metrics": {
+          "blockCount": 9,
+          "quayCount": 5,
+          "structureCount": 4,
+          "buildingCount": 3,
+          "workshopCount": 1,
+          "lighthouseCount": 0,
+          "maxHeight": 2,
+          "materials": {
+            "timber": 24,
+            "stone": 24,
+            "harmony": 84
+          }
+        }
+      },
+      {
+        "day": 1,
+        "turnLabel": "Day 1 AM",
+        "added": [
+          {
+            "cellId": 278,
+            "level": 2,
+            "kind": "house",
+            "color": "#D46E53"
+          },
+          {
+            "cellId": 233,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 74,
+            "level": 3,
+            "kind": "house",
+            "color": "#F4EFE4"
+          },
+          {
+            "cellId": 74,
+            "level": 4,
+            "kind": "house",
+            "color": "#F4EFE4"
+          }
+        ],
+        "bounces": [],
+        "usd": 0.000216,
+        "note": "spires · 4 ops",
+        "pipeline": {
+          "runId": "run-001",
+          "worktree": "wt/d01-b",
+          "tokensIn": 702,
+          "tokensOut": 185,
+          "usd": 0.000216,
+          "proposed": 4,
+          "accepted": 4,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 100,
+          "ciStatus": "shipped"
+        },
+        "metrics": {
+          "blockCount": 13,
+          "quayCount": 6,
+          "structureCount": 7,
+          "buildingCount": 3,
+          "workshopCount": 1,
+          "lighthouseCount": 0,
+          "maxHeight": 4,
+          "materials": {
+            "timber": 21,
+            "stone": 22,
+            "harmony": 85
+          }
+        }
+      },
+      {
+        "day": 2,
+        "turnLabel": "Day 1 PM",
+        "added": [
+          {
+            "cellId": 278,
+            "level": 3,
+            "kind": "house",
+            "color": "#D46E53"
+          },
+          {
+            "cellId": 231,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 277,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "LIGHTHOUSE_NEEDS_WATERFRONT",
+            "detail": "lighthouse requires waterfront & L>=3 (got L1)"
+          }
+        ],
+        "usd": 0.000252,
+        "note": "spires · 4 ops",
+        "pipeline": {
+          "runId": "run-002",
+          "worktree": "wt/d02-b",
+          "tokensIn": 896,
+          "tokensOut": 196,
+          "usd": 0.000252,
+          "proposed": 4,
+          "accepted": 3,
+          "bounced": 1,
+          "tuned": true,
+          "passRate": 88,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 16,
+          "quayCount": 8,
+          "structureCount": 8,
+          "buildingCount": 3,
+          "workshopCount": 1,
+          "lighthouseCount": 0,
+          "maxHeight": 4,
+          "materials": {
+            "timber": 24,
+            "stone": 21,
+            "harmony": 86
+          }
+        }
+      },
+      {
+        "day": 3,
+        "turnLabel": "Day 2 AM",
+        "added": [
+          {
+            "cellId": 278,
+            "level": 4,
+            "kind": "house",
+            "color": "#D46E53"
+          },
+          {
+            "cellId": 74,
+            "level": 5,
+            "kind": "house",
+            "color": "#F4EFE4"
+          },
+          {
+            "cellId": 233,
+            "level": 1,
+            "kind": "workshop",
+            "color": "#9CB8C9"
+          },
+          {
+            "cellId": 73,
+            "level": 2,
+            "kind": "house",
+            "color": "#E8C27A"
+          }
+        ],
+        "bounces": [],
+        "usd": 0.000244,
+        "note": "spires · 4 ops",
+        "pipeline": {
+          "runId": "run-003",
+          "worktree": "wt/d03-b",
+          "tokensIn": 784,
+          "tokensOut": 211,
+          "usd": 0.000244,
+          "proposed": 4,
+          "accepted": 4,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 92,
+          "ciStatus": "shipped"
+        },
+        "metrics": {
+          "blockCount": 20,
+          "quayCount": 8,
+          "structureCount": 12,
+          "buildingCount": 4,
+          "workshopCount": 2,
+          "lighthouseCount": 0,
+          "maxHeight": 5,
+          "materials": {
+            "timber": 20,
+            "stone": 19,
+            "harmony": 87
+          }
+        }
+      },
+      {
+        "day": 4,
+        "turnLabel": "Day 2 PM",
+        "added": [
+          {
+            "cellId": 73,
+            "level": 3,
+            "kind": "house",
+            "color": "#E8C27A"
+          },
+          {
+            "cellId": 233,
+            "level": 2,
+            "kind": "house",
+            "color": "#9CB8C9"
+          },
+          {
+            "cellId": 277,
+            "level": 1,
+            "kind": "house",
+            "color": "#E8C27A"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "LIGHTHOUSE_NEEDS_WATERFRONT",
+            "detail": "lighthouse requires waterfront & L>=3 (got L1)"
+          }
+        ],
+        "usd": 0.000205,
+        "note": "spires · 4 ops",
+        "pipeline": {
+          "runId": "run-004",
+          "worktree": "wt/d04-b",
+          "tokensIn": 712,
+          "tokensOut": 163,
+          "usd": 0.000205,
+          "proposed": 4,
+          "accepted": 3,
+          "bounced": 1,
+          "tuned": true,
+          "passRate": 88,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 23,
+          "quayCount": 8,
+          "structureCount": 15,
+          "buildingCount": 5,
+          "workshopCount": 2,
+          "lighthouseCount": 0,
+          "maxHeight": 5,
+          "materials": {
+            "timber": 19,
+            "stone": 20,
+            "harmony": 88
+          }
+        }
+      },
+      {
+        "day": 5,
+        "turnLabel": "Day 3 AM",
+        "added": [
+          {
+            "cellId": 231,
+            "level": 1,
+            "kind": "house",
+            "color": "#E8C27A"
+          },
+          {
+            "cellId": 232,
+            "level": 1,
+            "kind": "workshop",
+            "color": "#F4EFE4"
+          },
+          {
+            "cellId": 231,
+            "level": 2,
+            "kind": "house",
+            "color": "#E8C27A"
+          },
+          {
+            "cellId": 277,
+            "level": 2,
+            "kind": "house",
+            "color": "#E8C27A"
+          }
+        ],
+        "bounces": [],
+        "usd": 0.000209,
+        "note": "spires · 4 ops",
+        "pipeline": {
+          "runId": "run-005",
+          "worktree": "wt/d05-b",
+          "tokensIn": 771,
+          "tokensOut": 156,
+          "usd": 0.000209,
+          "proposed": 4,
+          "accepted": 4,
+          "bounced": 0,
+          "tuned": false,
+          "passRate": 90,
+          "ciStatus": "shipped"
+        },
+        "metrics": {
+          "blockCount": 27,
+          "quayCount": 8,
+          "structureCount": 19,
+          "buildingCount": 7,
+          "workshopCount": 3,
+          "lighthouseCount": 0,
+          "maxHeight": 5,
+          "materials": {
+            "timber": 12,
+            "stone": 18,
+            "harmony": 87
+          }
+        }
+      },
+      {
+        "day": 6,
+        "turnLabel": "Day 3 PM",
+        "added": [
+          {
+            "cellId": 277,
+            "level": 3,
+            "kind": "lighthouse",
+            "color": "#E8C27A"
+          },
+          {
+            "cellId": 233,
+            "level": 3,
+            "kind": "lighthouse",
+            "color": "#9CB8C9"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "INSUFFICIENT_MATERIALS",
+            "detail": "lighthouse needs 4T/7S"
+          },
+          {
+            "code": "INSUFFICIENT_MATERIALS",
+            "detail": "lighthouse needs 4T/7S"
+          }
+        ],
+        "usd": 0.000223,
+        "note": "spires · 4 ops",
+        "pipeline": {
+          "runId": "run-006",
+          "worktree": "wt/d06-b",
+          "tokensIn": 844,
+          "tokensOut": 161,
+          "usd": 0.000223,
+          "proposed": 4,
+          "accepted": 2,
+          "bounced": 2,
+          "tuned": true,
+          "passRate": 83,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 29,
+          "quayCount": 8,
+          "structureCount": 21,
+          "buildingCount": 7,
+          "workshopCount": 3,
+          "lighthouseCount": 2,
+          "maxHeight": 5,
+          "materials": {
+            "timber": 10,
+            "stone": 11,
+            "harmony": 87
+          }
+        }
+      },
+      {
+        "day": 7,
+        "turnLabel": "Day 4 AM",
+        "added": [
+          {
+            "cellId": 232,
+            "level": 2,
+            "kind": "house",
+            "color": "#F4EFE4"
+          },
+          {
+            "cellId": 71,
+            "level": 1,
+            "kind": "house",
+            "color": "#9CB8C9"
+          },
+          {
+            "cellId": 276,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "LIGHTHOUSE_NEEDS_WATERFRONT",
+            "detail": "lighthouse requires waterfront & L>=3 (got L1)"
+          }
+        ],
+        "usd": 0.000266,
+        "note": "spires · 4 ops",
+        "pipeline": {
+          "runId": "run-007",
+          "worktree": "wt/d07-b",
+          "tokensIn": 907,
+          "tokensOut": 216,
+          "usd": 0.000266,
+          "proposed": 4,
+          "accepted": 3,
+          "bounced": 1,
+          "tuned": true,
+          "passRate": 82,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 32,
+          "quayCount": 9,
+          "structureCount": 23,
+          "buildingCount": 8,
+          "workshopCount": 3,
+          "lighthouseCount": 2,
+          "maxHeight": 5,
+          "materials": {
+            "timber": 8,
+            "stone": 12,
+            "harmony": 87
+          }
+        }
+      },
+      {
+        "day": 8,
+        "turnLabel": "Day 4 PM",
+        "added": [
+          {
+            "cellId": 74,
+            "level": 6,
+            "kind": "house",
+            "color": "#F4EFE4"
+          },
+          {
+            "cellId": 73,
+            "level": 4,
+            "kind": "house",
+            "color": "#E8C27A"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "INSUFFICIENT_MATERIALS",
+            "detail": "arcade needs 3T/3S"
+          },
+          {
+            "code": "HEIGHT_LIMIT",
+            "detail": "cell 74 at max height L6"
+          }
+        ],
+        "usd": 0.000239,
+        "note": "spires · 4 ops",
+        "pipeline": {
+          "runId": "run-008",
+          "worktree": "wt/d08-b",
+          "tokensIn": 703,
+          "tokensOut": 223,
+          "usd": 0.000239,
+          "proposed": 4,
+          "accepted": 2,
+          "bounced": 2,
+          "tuned": true,
+          "passRate": 78,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 34,
+          "quayCount": 9,
+          "structureCount": 25,
+          "buildingCount": 8,
+          "workshopCount": 3,
+          "lighthouseCount": 2,
+          "maxHeight": 6,
+          "materials": {
+            "timber": 8,
+            "stone": 16,
+            "harmony": 87
+          }
+        }
+      },
+      {
+        "day": 9,
+        "turnLabel": "Day 5 AM",
+        "added": [
+          {
+            "cellId": 276,
+            "level": 2,
+            "kind": "arcade",
+            "color": "#E8C27A"
+          },
+          {
+            "cellId": 233,
+            "level": 4,
+            "kind": "house",
+            "color": "#9CB8C9"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "INSUFFICIENT_MATERIALS",
+            "detail": "house needs 3T/2S"
+          },
+          {
+            "code": "INSUFFICIENT_MATERIALS",
+            "detail": "house needs 3T/2S"
+          }
+        ],
+        "usd": 0.000247,
+        "note": "spires · 4 ops",
+        "pipeline": {
+          "runId": "run-009",
+          "worktree": "wt/d09-b",
+          "tokensIn": 887,
+          "tokensOut": 190,
+          "usd": 0.000247,
+          "proposed": 4,
+          "accepted": 2,
+          "bounced": 2,
+          "tuned": true,
+          "passRate": 75,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 36,
+          "quayCount": 9,
+          "structureCount": 27,
+          "buildingCount": 9,
+          "workshopCount": 3,
+          "lighthouseCount": 2,
+          "maxHeight": 6,
+          "materials": {
+            "timber": 7,
+            "stone": 19,
+            "harmony": 87
+          }
+        }
+      },
+      {
+        "day": 10,
+        "turnLabel": "Day 5 PM",
+        "added": [
+          {
+            "cellId": 71,
+            "level": 2,
+            "kind": "house",
+            "color": "#9CB8C9"
+          },
+          {
+            "cellId": 233,
+            "level": 5,
+            "kind": "house",
+            "color": "#9CB8C9"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "INSUFFICIENT_MATERIALS",
+            "detail": "house needs 3T/2S"
+          },
+          {
+            "code": "INSUFFICIENT_MATERIALS",
+            "detail": "house needs 3T/2S"
+          }
+        ],
+        "usd": 0.000222,
+        "note": "spires · 4 ops",
+        "pipeline": {
+          "runId": "run-010",
+          "worktree": "wt/d10-b",
+          "tokensIn": 806,
+          "tokensOut": 169,
+          "usd": 0.000222,
+          "proposed": 4,
+          "accepted": 2,
+          "bounced": 2,
+          "tuned": true,
+          "passRate": 73,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 38,
+          "quayCount": 9,
+          "structureCount": 29,
+          "buildingCount": 9,
+          "workshopCount": 3,
+          "lighthouseCount": 2,
+          "maxHeight": 6,
+          "materials": {
+            "timber": 6,
+            "stone": 23,
+            "harmony": 87
+          }
+        }
+      },
+      {
+        "day": 11,
+        "turnLabel": "Day 6 AM",
+        "added": [
+          {
+            "cellId": 190,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          },
+          {
+            "cellId": 191,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "INSUFFICIENT_MATERIALS",
+            "detail": "house needs 3T/2S"
+          },
+          {
+            "code": "INSUFFICIENT_MATERIALS",
+            "detail": "house needs 3T/2S"
+          }
+        ],
+        "usd": 0.000219,
+        "note": "spires · 4 ops",
+        "pipeline": {
+          "runId": "run-011",
+          "worktree": "wt/d11-b",
+          "tokensIn": 681,
+          "tokensOut": 194,
+          "usd": 0.000219,
+          "proposed": 4,
+          "accepted": 2,
+          "bounced": 2,
+          "tuned": true,
+          "passRate": 70,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 40,
+          "quayCount": 11,
+          "structureCount": 29,
+          "buildingCount": 9,
+          "workshopCount": 3,
+          "lighthouseCount": 2,
+          "maxHeight": 6,
+          "materials": {
+            "timber": 9,
+            "stone": 25,
+            "harmony": 87
+          }
+        }
+      },
+      {
+        "day": 12,
+        "turnLabel": "Day 6 PM",
+        "added": [
+          {
+            "cellId": 232,
+            "level": 3,
+            "kind": "house",
+            "color": "#F4EFE4"
+          },
+          {
+            "cellId": 191,
+            "level": 2,
+            "kind": "arcade",
+            "color": "#D46E53"
+          },
+          {
+            "cellId": 190,
+            "level": 1,
+            "kind": "house",
+            "color": "#F4EFE4"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "INSUFFICIENT_MATERIALS",
+            "detail": "house needs 3T/2S"
+          }
+        ],
+        "usd": 0.000205,
+        "note": "spires · 4 ops",
+        "pipeline": {
+          "runId": "run-012",
+          "worktree": "wt/d12-b",
+          "tokensIn": 688,
+          "tokensOut": 170,
+          "usd": 0.000205,
+          "proposed": 4,
+          "accepted": 3,
+          "bounced": 1,
+          "tuned": true,
+          "passRate": 71,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 43,
+          "quayCount": 11,
+          "structureCount": 32,
+          "buildingCount": 11,
+          "workshopCount": 3,
+          "lighthouseCount": 2,
+          "maxHeight": 6,
+          "materials": {
+            "timber": 5,
+            "stone": 26,
+            "harmony": 87
+          }
+        }
+      },
+      {
+        "day": 13,
+        "turnLabel": "Day 7 AM",
+        "added": [
+          {
+            "cellId": 73,
+            "level": 5,
+            "kind": "house",
+            "color": "#E8C27A"
+          },
+          {
+            "cellId": 72,
+            "level": 0,
+            "kind": "quay",
+            "color": "#DCD4C6"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "ALREADY_OCCUPIED",
+            "detail": "quay exists at cell 72"
+          },
+          {
+            "code": "INSUFFICIENT_MATERIALS",
+            "detail": "house needs 3T/2S"
+          }
+        ],
+        "usd": 0.00025,
+        "note": "spires · 4 ops",
+        "pipeline": {
+          "runId": "run-013",
+          "worktree": "wt/d13-b",
+          "tokensIn": 821,
+          "tokensOut": 211,
+          "usd": 0.00025,
+          "proposed": 4,
+          "accepted": 2,
+          "bounced": 2,
+          "tuned": true,
+          "passRate": 69,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 45,
+          "quayCount": 12,
+          "structureCount": 33,
+          "buildingCount": 11,
+          "workshopCount": 3,
+          "lighthouseCount": 2,
+          "maxHeight": 6,
+          "materials": {
+            "timber": 6,
+            "stone": 30,
+            "harmony": 87
+          }
+        }
+      },
+      {
+        "day": 14,
+        "turnLabel": "Day 7 PM",
+        "added": [
+          {
+            "cellId": 72,
+            "level": 1,
+            "kind": "house",
+            "color": "#F4EFE4"
+          },
+          {
+            "cellId": 73,
+            "level": 6,
+            "kind": "house",
+            "color": "#E8C27A"
+          }
+        ],
+        "bounces": [
+          {
+            "code": "INVALID_ARCADE",
+            "detail": "cell 72 must be open lane at L0"
+          },
+          {
+            "code": "INSUFFICIENT_MATERIALS",
+            "detail": "house needs 3T/2S"
+          }
+        ],
+        "usd": 0.00022,
+        "note": "spires · 4 ops",
+        "pipeline": {
+          "runId": "run-014",
+          "worktree": "wt/d14-b",
+          "tokensIn": 862,
+          "tokensOut": 151,
+          "usd": 0.00022,
+          "proposed": 4,
+          "accepted": 2,
+          "bounced": 2,
+          "tuned": true,
+          "passRate": 68,
+          "ciStatus": "tuned"
+        },
+        "metrics": {
+          "blockCount": 47,
+          "quayCount": 12,
+          "structureCount": 35,
+          "buildingCount": 12,
+          "workshopCount": 3,
+          "lighthouseCount": 2,
+          "maxHeight": 6,
+          "materials": {
+            "timber": 5,
+            "stone": 35,
+            "harmony": 87
+          }
+        }
+      }
+    ]
+  }
+}

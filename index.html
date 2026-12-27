@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pivotly Harbours | 7-Day Governed LLM Bench</title>
+  <link rel="stylesheet" href="/web/site.css" />
+  <style>
+    .harbour-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    .harbour-card {
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      background: var(--surface);
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+    .hc-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .hc-head strong { color: var(--accent); text-transform: uppercase; letter-spacing: 0.08em; }
+    .hc-stage { position: relative; height: 295px; overflow: hidden; border-radius: 6px; background: var(--paper); }
+    .hc-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+    .hc-stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse 72% 68% at 50% 52%, rgba(var(--paper-rgb), 0) 52%, rgba(var(--paper-rgb), 0.72) 84%, rgba(var(--paper-rgb), 1) 100%);
+    }
+    .hc-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--rule);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .hc-stats span { display: block; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .hc-stats strong { font-size: 11px; color: var(--ink); }
+    .hc-stats strong.good { color: var(--ok); }
+
+    .bench-box {
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      background: var(--surface);
+      padding: 16px 18px;
+      display: grid;
+      gap: 12px;
+    }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .btn-group { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .btn {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--rule);
+      background: var(--btn-bg);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #FFFDF8; }
+    .btn:hover { opacity: 0.88; }
+    .scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .scrubber-row input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+    .audit-strip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
+      color: var(--muted);
+      padding-top: 8px;
+      border-top: 1px dashed var(--rule);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .audit-strip strong { color: var(--ink); font-weight: 600; }
+
+    .params-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
+      border: 1px dashed var(--rule);
+      border-radius: 8px;
+      background: var(--surface);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+    .params-bar strong { color: var(--ink); font-weight: 600; }
+
+    .test-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .test-card {
+      border: 1px solid var(--rule);
+      border-radius: 10px;
+      background: var(--surface);
+      padding: 14px 16px;
+      display: grid;
+      gap: 10px;
+    }
+    .tc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .tc-badge {
+      padding: 2px 7px;
+      border-radius: 4px;
+      border: 1px solid var(--rule);
+      background: var(--node-bg);
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .tc-badge.live { border-color: var(--ok); color: var(--ok); }
+    .tc-title-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .tc-title-row h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+    .tc-title-row span { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10.5px; color: var(--accent); }
+    .tc-stage { position: relative; height: 210px; overflow: hidden; border-radius: 6px; background: var(--paper); }
+    .tc-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; pointer-events: none; }
+    .tc-stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse 72% 68% at 50% 52%, rgba(var(--paper-rgb), 0) 50%, rgba(var(--paper-rgb), 0.72) 84%, rgba(var(--paper-rgb), 1) 100%);
+    }
+    .tc-note { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--muted); }
+    .tc-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--rule);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .tc-stats span { display: block; font-size: 8px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .tc-stats strong { font-size: 10px; color: var(--ink); }
+    .tc-stats strong.good { color: var(--ok); }
+    .tc-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid var(--rule);
+    }
+    .tc-seed { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 9.5px; color: var(--muted); }
+    .mini-btn {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--rule);
+      background: var(--btn-bg);
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .mini-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .rules-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .rules-table th, .rules-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+    .rules-table th {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    @media (max-width: 820px) { .harbour-pair, .test-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page-wrap wide">
+    <div style="display:grid; gap:30px;">
+      <header class="topbar">
+        <div class="brand-group">
+          <a class="brand" href="/">pivotly<span>-</span>harbours</a>
+          <span class="brand-name">Apache-2.0</span>
+        </div>
+        <nav class="nav">
+          <a href="#liveBench">Live Bench</a>
+          <a href="#test-runs">Test Runs</a>
+          <a href="#rules">Rules</a>
+          <a href="https://github.com/ticketyboo-dev/pivotly" target="_blank" rel="noreferrer">Pivotly</a>
+          <button type="button" class="theme-btn" id="themeBtn">[dark]</button>
+        </nav>
+      </header>
+
+      <section class="hero">
+        <p class="eyebrow">Clean-Room Three.js Engine · Zero External Assets</p>
+        <h1>7-Day Governed Harbour Bench</h1>
+        <p>A visual model of governed AI delivery built as a companion to <a href="https://github.com/ticketyboo-dev/pivotly" target="_blank" rel="noreferrer">Pivotly</a>. Two models begin on Day 0 from the same mirrored stone quay, run twice daily for seven days under identical deterministic gates and spend caps, and build without access to the engine or evaluator.</p>
+        <p>The sidecar does not change. The LLM does. Drag either harbour to orbit, replay the seven-day run, or load any of the four open test runs below straight into the interactive bench.</p>
+      </section>
+
+      <section class="harbour-pair" id="liveBench">
+        <div class="harbour-card">
+          <div class="hc-head">
+            <span><strong id="nameA">Brineshore</strong> <span id="modelA">by Gemini Flash</span></span>
+            <span id="dayA">Day 7</span>
+          </div>
+          <div class="hc-stage">
+            <iframe id="frameA" src="/harbour.html?side=left&theme=light" title="Left Harbour"></iframe>
+          </div>
+          <div class="hc-stats">
+            <div><span>Gate Pass</span><strong id="passA" class="good">...</strong></div>
+            <div><span>7d Spend</span><strong id="costA">...</strong></div>
+            <div><span>Built</span><strong id="builtA">...</strong></div>
+          </div>
+        </div>
+
+        <div class="harbour-card">
+          <div class="hc-head">
+            <span><strong id="nameB">Oakbay</strong> <span id="modelB">by gpt-oss-120b</span></span>
+            <span id="dayB">Day 7</span>
+          </div>
+          <div class="hc-stage">
+            <iframe id="frameB" src="/harbour.html?side=right&theme=light" title="Right Harbour"></iframe>
+          </div>
+          <div class="hc-stats">
+            <div><span>Gate Pass</span><strong id="passB" class="good">...</strong></div>
+            <div><span>7d Spend</span><strong id="costB">...</strong></div>
+            <div><span>Built</span><strong id="builtB">...</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="bench-box" aria-label="7-Day Replay Controls">
+        <div class="controls">
+          <div class="btn-group">
+            <button class="btn primary" id="btnPlay" type="button">▶ Watch 7-Day Run</button>
+            <button class="btn" id="btnDay0" type="button">Day 0 (Mirrored)</button>
+            <button class="btn" id="btnResetWeek" type="button">Current Week Pair</button>
+          </div>
+          <div class="btn-group">
+            <button class="btn" id="btnDusk" type="button">Dusk Mood</button>
+            <button class="btn" id="btnPause" type="button">Pause GPU</button>
+          </div>
+        </div>
+        <div class="scrubber-row">
+          <span id="dayReadout">Day 0</span>
+          <input id="daySlider" type="range" min="0" max="0" value="0" />
+          <span id="modeBadge">7-day sprint · 2 runs/day</span>
+        </div>
+        <div class="audit-strip">
+          <span id="auditNote"><strong>Sprint Audit:</strong> loading…</span>
+          <span id="spendNote">Combined spend: $0.0000</span>
+        </div>
+      </section>
+
+      <section id="test-runs">
+        <h2 class="kicker">Open Test Runs · 4 Models Under Identical Job Parameters</h2>
+        <p class="section-lead">Four openly posted baseline test runs sharing the exact same Day-0 quay, JankGate laws, turn schedule, and spend cap. Load any run into the top bench to orbit or replay it in live 3D.</p>
+        <div class="params-bar">
+          <span><strong>Duration:</strong> 7 days (14 turns · 2/day)</span>
+          <span><strong>Limit:</strong> max 4 ops/run</span>
+          <span><strong>Cap:</strong> $0.02 / 7d</span>
+          <span><strong>Gate:</strong> Pivotly JankGate + locked engine</span>
+        </div>
+        <div class="test-grid" id="testGrid"></div>
+      </section>
+
+      <section id="rules">
+        <h2 class="kicker">The Four Fairness Rules</h2>
+        <table class="rules-table">
+          <thead><tr><th>Control</th><th>Rule</th></tr></thead>
+          <tbody>
+            <tr><td><strong>1. Identical Start</strong></td><td>Both models begin on Day 0 with the exact same mirrored nine-block stone quay and cottage starter, plus one Day-0 task to name their harbour.</td></tr>
+            <tr><td><strong>2. Fixed Sidecar &amp; Locked Engine</strong></td><td>The harbour renderer, grid physics, and deterministic JankGate rules stay read-only. Neither LLM can alter its evaluator or touch the opposing harbour.</td></tr>
+            <tr><td><strong>3. Deterministic Gates Before Merge</strong></td><td>Every proposed build runs twice daily (14 runs across seven days) through structural checks: connected quays, valid foundations, height caps, and waterfront lighthouse rules. Invalid moves bounce before merge and stay logged.</td></tr>
+            <tr><td><strong>4. Hard Cost Cap</strong></td><td>Each harbour runs inside a fixed $0.02 seven-day API spend ceiling. At the end of Day 7, the finished pair retires to the gallery and two new models take the bench.</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+
+    <footer class="foot">
+      <span>Pivotly Harbours · Apache-2.0 · Zero External Assets</span>
+      <span><a href="https://github.com/ticketyboo-dev/pivotly" target="_blank" rel="noreferrer">Pivotly Sidecar</a></span>
+    </footer>
+  </div>
+
+  <script>
+    const frameA = document.getElementById('frameA');
+    const frameB = document.getElementById('frameB');
+    const dayA = document.getElementById('dayA');
+    const dayB = document.getElementById('dayB');
+    const dayReadout = document.getElementById('dayReadout');
+    const daySlider = document.getElementById('daySlider');
+    const auditNote = document.getElementById('auditNote');
+    const spendNote = document.getElementById('spendNote');
+    const btnPlay = document.getElementById('btnPlay');
+    const btnPause = document.getElementById('btnPause');
+    const themeBtn = document.getElementById('themeBtn');
+    const testGrid = document.getElementById('testGrid');
+
+    let baseDrip = null;
+    let activeLeft = null;
+    let activeRight = null;
+    let activeStarter = [];
+    let galleryRuns = [];
+    let curDay = 0;
+    let playTimer = null;
+    let manualPaused = false;
+    let isDark = localStorage.getItem('tb-theme') === 'dark';
+    const ready = { left: false, right: false };
+
+    function allPreviewFrames() { return [...document.querySelectorAll('.tc-stage iframe')]; }
+
+    function applyTheme(dark) {
+      isDark = dark;
+      localStorage.setItem('tb-theme', dark ? 'dark' : 'light');
+      if (dark) document.documentElement.setAttribute('data-theme', 'dark');
+      else document.documentElement.removeAttribute('data-theme');
+      themeBtn.textContent = dark ? '[light]' : '[dark]';
+      const theme = dark ? 'dark' : 'light';
+      frameA.contentWindow?.postMessage({ type: 'setTheme', theme }, '*');
+      frameB.contentWindow?.postMessage({ type: 'setTheme', theme }, '*');
+      for (const f of allPreviewFrames()) f.contentWindow?.postMessage({ type: 'setTheme', theme }, '*');
+    }
+    themeBtn.addEventListener('click', () => applyTheme(!isDark));
+    document.getElementById('btnDusk').addEventListener('click', () => {
+      frameA.contentWindow?.postMessage({ type: 'setTheme', theme: 'dusk' }, '*');
+      frameB.contentWindow?.postMessage({ type: 'setTheme', theme: 'dusk' }, '*');
+    });
+
+    function blocksAtDay(vale, targetTurn) {
+      const map = new Map();
+      for (const b of activeStarter) map.set(`${b.cellId}:${b.level}`, b);
+      for (let d = 1; d <= targetTurn && d < vale.days.length; d++) {
+        for (const b of vale.days[d].added) map.set(`${b.cellId}:${b.level}`, b);
+      }
+      return [...map.values()];
+    }
+
+    function shortModel(vale) {
+      if (vale.modelName) return vale.modelName;
+      return (vale.foreman || vale.model || '').replace(/^Pivotly\s*\+\s*/i, '');
+    }
+
+    function updateReadouts(d) {
+      if (!activeLeft || !activeRight) return;
+      const maxD = Math.min(activeLeft.days.length, activeRight.days.length) - 1;
+      const idx = Math.max(0, Math.min(d, maxD));
+      const aDays = activeLeft.days.slice(0, idx + 1);
+      const bDays = activeRight.days.slice(0, idx + 1);
+      const a = activeLeft.days[idx];
+      const b = activeRight.days[idx];
+      const spendA = aDays.reduce((s, x) => s + x.pipeline.usd, 0);
+      const spendB = bDays.reduce((s, x) => s + x.pipeline.usd, 0);
+      const dayNum = idx === 0 ? 0 : Math.ceil(idx / 2);
+      const lbl = a.turnLabel || `Run ${idx}`;
+      const hNameA = activeLeft.harbourName || 'Brineshore';
+      const hNameB = activeRight.harbourName || 'Oakbay';
+
+      document.getElementById('nameA').textContent = hNameA;
+      document.getElementById('nameB').textContent = hNameB;
+      document.getElementById('modelA').textContent = `by ${shortModel(activeLeft)}`;
+      document.getElementById('modelB').textContent = `by ${shortModel(activeRight)}`;
+      dayA.textContent = `Day ${dayNum}`;
+      dayB.textContent = `Day ${dayNum}`;
+      dayReadout.textContent = `${lbl} (${idx}/${maxD})`;
+      daySlider.max = String(maxD);
+      daySlider.value = String(idx);
+
+      document.getElementById('passA').textContent = `${a.pipeline.passRate}%`;
+      document.getElementById('passB').textContent = `${b.pipeline.passRate}%`;
+      document.getElementById('costA').textContent = `$${spendA.toFixed(4)} / $${(activeLeft.budgetCapUsd || 0.02).toFixed(2)}`;
+      document.getElementById('costB').textContent = `$${spendB.toFixed(4)} / $${(activeRight.budgetCapUsd || 0.02).toFixed(2)}`;
+      document.getElementById('builtA').textContent = `${a.metrics.blockCount} blk · H${a.metrics.maxHeight}`;
+      document.getElementById('builtB').textContent = `${b.metrics.blockCount} blk · H${b.metrics.maxHeight}`;
+
+      spendNote.textContent = `Combined spend: $${(spendA + spendB).toFixed(4)}`;
+      auditNote.innerHTML = `<strong>Sprint Audit:</strong> ${hNameA} (${a.metrics.blockCount} blk · ${a.pipeline.passRate}%) vs ${hNameB} (${b.metrics.blockCount} blk · ${b.pipeline.passRate}%) · 0 unverified merges`;
+    }
+
+    function snapToDay(d, instant = true) {
+      if (!activeLeft || !activeRight) return;
+      const maxD = Math.min(activeLeft.days.length, activeRight.days.length) - 1;
+      curDay = Math.max(0, Math.min(d, maxD));
+      frameA.contentWindow?.postMessage({ type: 'loadBlocks', blocks: blocksAtDay(activeLeft, curDay), instant }, '*');
+      frameB.contentWindow?.postMessage({ type: 'loadBlocks', blocks: blocksAtDay(activeRight, curDay), instant }, '*');
+      updateReadouts(curDay);
+    }
+
+    function stopPlay() {
+      if (playTimer) { clearInterval(playTimer); playTimer = null; }
+      frameA.contentWindow?.postMessage({ type: 'setPlaying', playing: false }, '*');
+      frameB.contentWindow?.postMessage({ type: 'setPlaying', playing: false }, '*');
+      btnPlay.textContent = '▶ Watch 7-Day Run';
+    }
+
+    function startGrowthReplay() {
+      if (!activeLeft || !activeRight) return;
+      stopPlay();
+      snapToDay(0, true);
+      frameA.contentWindow?.postMessage({ type: 'setPlaying', playing: true }, '*');
+      frameB.contentWindow?.postMessage({ type: 'setPlaying', playing: true }, '*');
+      btnPlay.textContent = '⏸ Growing…';
+      const maxD = Math.min(activeLeft.days.length, activeRight.days.length) - 1;
+      playTimer = setInterval(() => {
+        if (curDay >= maxD) { stopPlay(); return; }
+        curDay += 1;
+        const entryA = activeLeft.days[curDay];
+        const entryB = activeRight.days[curDay];
+        frameA.contentWindow?.postMessage({ type: 'applyDelta', added: entryA.added, shipped: entryA.added.length > 0 && curDay % 4 === 0 }, '*');
+        frameB.contentWindow?.postMessage({ type: 'applyDelta', added: entryB.added, shipped: entryB.added.length > 0 && curDay % 4 === 0 }, '*');
+        updateReadouts(curDay);
+      }, 480);
+    }
+
+    function loadTestRunIntoBench(idx, slot) {
+      const run = galleryRuns[idx];
+      if (!run) return;
+      stopPlay();
+      if (slot === 'left') activeLeft = run;
+      else activeRight = run;
+      snapToDay(Math.min(activeLeft.days.length, activeRight.days.length) - 1, true);
+      document.getElementById('liveBench').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function renderTestGallery(galleryData) {
+      galleryRuns = galleryData.runs || [];
+      const theme = isDark ? 'dark' : 'light';
+      testGrid.innerHTML = galleryRuns.map((run, idx) => {
+        const isLive = run.mode === 'live-api';
+        const badgeTxt = isLive ? 'Test Run · Live API' : 'Test Run · Sim Harness';
+        return `
+          <article class="test-card">
+            <div class="tc-top">
+              <span class="tc-badge ${isLive ? 'live' : ''}">${badgeTxt}</span>
+              <span>${run.providerLabel}</span>
+            </div>
+            <div class="tc-title-row">
+              <h3>${run.harbourName}</h3>
+              <span>${run.modelName}</span>
+            </div>
+            <div class="tc-stage">
+              <iframe src="/harbour.html?side=${run.side}&static=1&galleryIdx=${idx}&theme=${theme}" title="${run.harbourName} preview by ${run.modelName}" loading="lazy"></iframe>
+            </div>
+            <p class="tc-note">${run.briefNote}</p>
+            <div class="tc-stats">
+              <div><span>Gate Pass</span><strong class="good">${run.passRate}%</strong></div>
+              <div><span>7d Spend</span><strong>$${run.totalUsd.toFixed(4)}</strong></div>
+              <div><span>Built</span><strong>${run.finalMetrics.blockCount} blk · H${run.finalMetrics.maxHeight}</strong></div>
+              <div><span>Bounces</span><strong>${run.totalBounces}</strong></div>
+            </div>
+            <div class="tc-actions">
+              <span class="tc-seed">seed ${run.jobParams.seed} · 14 runs</span>
+              <div class="btn-group">
+                <button type="button" class="mini-btn" data-load-idx="${idx}" data-slot="left">Load Left ↑</button>
+                <button type="button" class="mini-btn" data-load-idx="${idx}" data-slot="right">Load Right ↑</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      testGrid.querySelectorAll('.mini-btn').forEach(btn => {
+        btn.addEventListener('click', () => loadTestRunIntoBench(Number(btn.dataset.loadIdx), btn.dataset.slot));
+      });
+    }
+
+    async function loadAllData() {
+      stopPlay();
+      const [weekRes, galRes] = await Promise.all([
+        fetch(`/data/harbours.json?t=${Date.now()}`),
+        fetch(`/data/gallery.json?t=${Date.now()}`),
+      ]);
+      baseDrip = await weekRes.json();
+      const gal = await galRes.json();
+      activeStarter = baseDrip.starter || gal.starter || [];
+      activeLeft = baseDrip.valeA;
+      activeRight = baseDrip.valeB;
+      renderTestGallery(gal);
+      snapToDay(Math.min(activeLeft.days.length, activeRight.days.length) - 1, true);
+      applyTheme(isDark);
+    }
+
+    window.addEventListener('message', e => {
+      if (e.data?.type === 'harbourReady' && e.data.galleryIdx == null) {
+        ready[e.data.side] = true;
+        if (ready.left && ready.right) loadAllData();
+      }
+    });
+
+    btnPlay.addEventListener('click', () => playTimer ? stopPlay() : startGrowthReplay());
+    document.getElementById('btnDay0').addEventListener('click', () => { stopPlay(); snapToDay(0, true); });
+    document.getElementById('btnResetWeek').addEventListener('click', () => {
+      if (!baseDrip) return;
+      stopPlay();
+      activeLeft = baseDrip.valeA;
+      activeRight = baseDrip.valeB;
+      snapToDay(Math.min(activeLeft.days.length, activeRight.days.length) - 1, true);
+    });
+    daySlider.addEventListener('input', e => { stopPlay(); snapToDay(Number(e.target.value), false); });
+    btnPause.addEventListener('click', () => {
+      manualPaused = !manualPaused;
+      btnPause.textContent = manualPaused ? 'Resume GPU' : 'Pause GPU';
+      btnPause.classList.toggle('primary', manualPaused);
+      frameA.contentWindow?.postMessage({ type: 'setPaused', paused: manualPaused }, '*');
+      frameB.contentWindow?.postMessage({ type: 'setPaused', paused: manualPaused }, '*');
+    });
+
+    applyTheme(isDark);
+    setTimeout(() => { if (!baseDrip) loadAllData(); }, 1200);
+  </script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "pivotly-harbours",
+  "version": "1.0.0",
+  "private": false,
+  "license": "Apache-2.0",
+  "type": "module",
+  "description": "Clean-room Apache-2.0 3D coastal harbour bench for comparing LLMs under deterministic Pivotly governance gates.",
+  "scripts": {
+    "dev": "vite --port 5181 --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "drip": "tsx scripts/drip.ts",
+    "gallery": "tsx scripts/genGallery.ts"
+  },
+  "dependencies": {
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/three": "^0.172.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vite": "^6.4.6",
+    "vitest": "^2.1.9"
+  }
+}
