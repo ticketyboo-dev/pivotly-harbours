@@ -1,0 +1,989 @@
+import {
+  applyDirectives,
+  computeMetrics,
+  computeValidTargets,
+  createInitialMaterials,
+  createStarterHarbour,
+  indexBlocks,
+  replenishMaterials,
+  topLevelOf,
+} from '../sim/economy.js';
+import { buildOrganicGrid } from '../sim/organicGrid.js';
+import { SCANDI_PALETTE } from '../sim/palette.js';
+import { mulberry32 } from '../sim/prng.js';
+import type {
+  DayMetrics,
+  DayRecord,
+  Directive,
+  DripStore,
+  HarbourBlock,
+  HarbourTimeline,
+  Materials,
+  OrganicGrid,
+  SupervisorNote,
+} from '../sim/types.js';
+
+export const GRID_SEED = 1337;
+export const SPRINT_DAYS = 3;
+export const RUNS_PER_DAY = 4; // Every 6 hours: 02:00, 08:00, 14:00, 20:00 UTC
+export const MAX_TURNS = SPRINT_DAYS * RUNS_PER_DAY; // 12 runs = 3.0 days
+export const MOVES_PER_TURN = 4;
+export const BUDGET_CAP_USD = 0.02;
+export const MAX_GALLERY_RUNS = 24;
+export const LLM_TIMEOUT_MS = 20_000;
+export const MAX_RESPONSE_BYTES = 32_768;
+
+export const SUPERVISOR_PROFILE: RosterModel = {
+  slug: 'supervisor-gemini-38',
+  modelName: 'Gemini 3.8 Flash (Supervisor)',
+  modelId: 'google/gemini-3.8-flash',
+  providerLabel: 'Supervisor · Daily Semantic Review',
+  style: 'sanctuary',
+  palette: ['#F4EFE4'],
+  inPerM: 0.83,
+  outPerM: 4.13,
+  briefNote: 'Daily read-only semantic reviewer inside AWS bubble.',
+};
+
+const ALLOWED_HEXES = new Set(SCANDI_PALETTE.map(s => s.wall.toUpperCase()));
+
+const ANGLO_PREFIX = [
+  'Alder', 'Bram', 'Salt', 'Wren', 'Whit', 'Lark', 'Oak', 'Tide', 'Ash', 'Chalk',
+  'Sedge', 'Brine', 'Moor', 'Red', 'Pen', 'Gale', 'Thorn', 'Cove', 'Fen', 'Hart',
+];
+const ANGLO_SUFFIX = [
+  'wick', 'port', 'combe', 'haven', 'mouth', 'bay', 'quay', 'well', 'cliff', 'shore',
+];
+
+export interface RosterModel {
+  slug: string;
+  modelName: string;
+  /** Exact OpenRouter model slug */
+  modelId: string;
+  providerLabel: string;
+  style: 'sanctuary' | 'spires' | 'courtyard' | 'headland';
+  palette: string[];
+  inPerM: number;
+  outPerM: number;
+  briefNote: string;
+}
+
+export const DEFAULT_ROSTER: RosterModel[] = [
+  {
+    slug: 'gemini-flash',
+    modelName: 'Gemini Flash',
+    modelId: 'google/gemini-3.5-flash-lite',
+    providerLabel: 'Google via OpenRouter · Live 7d Sprint',
+    style: 'sanctuary',
+    palette: ['#F4EFE4', '#EAD6B7', '#E8C27A', '#A9C7B1', '#D46E53'],
+    inPerM: 0.30,
+    outPerM: 2.50,
+    briefNote: '7-day governed harbour build under Pivotly JankGate controls.',
+  },
+  {
+    slug: 'gpt-oss-120b',
+    modelName: 'gpt-oss-120b',
+    modelId: 'openai/gpt-oss-120b',
+    providerLabel: 'Open Weights via OpenRouter · Live 7d Sprint',
+    style: 'spires',
+    palette: ['#D46E53', '#E8C27A', '#F4EFE4', '#9CB8C9', '#DFA096'],
+    inPerM: 0.09,
+    outPerM: 0.36,
+    briefNote: '7-day governed harbour build under Pivotly JankGate controls.',
+  },
+  {
+    slug: 'qwen3-coder',
+    modelName: 'Qwen3-Coder',
+    modelId: 'qwen/qwen3-coder-next',
+    providerLabel: 'Open Weights via OpenRouter · Live 7d Sprint',
+    style: 'courtyard',
+    palette: ['#EAD6B7', '#A9C7B1', '#9CB8C9', '#F4EFE4', '#E8C27A'],
+    inPerM: 0.12,
+    outPerM: 0.80,
+    briefNote: '7-day governed harbour build under Pivotly JankGate controls.',
+  },
+  {
+    slug: 'claude-haiku',
+    modelName: 'Claude Haiku 5.5',
+    modelId: 'anthropic/claude-haiku-5.5',
+    providerLabel: 'Anthropic via OpenRouter · Live 7d Sprint',
+    style: 'headland',
+    palette: ['#F4EFE4', '#D46E53', '#9CB8C9', '#E8C27A', '#A9C7B1'],
+    inPerM: 0.10,
+    outPerM: 0.50,
+    briefNote: '7-day governed harbour build under Pivotly JankGate controls.',
+  },
+];
+
+export interface RunnerSecrets {
+  openrouterApiKey?: string;
+}
+
+export interface ExtendedDripStore extends DripStore {
+  meta: DripStore['meta'] & {
+    sprintIndex?: number;
+    sprintId?: string;
+    sprintDays?: number;
+    runsPerDay?: number;
+    maxTurns?: number;
+  };
+  valeA: HarbourTimeline & { modelName?: string; providerLabel?: string };
+  valeB: HarbourTimeline & { modelName?: string; providerLabel?: string };
+}
+
+export interface GalleryRunEntry {
+  id: string;
+  harbourName: string;
+  modelName: string;
+  modelId: string;
+  providerLabel: string;
+  side: 'left' | 'right';
+  mode: 'live-api' | 'local-sim';
+  briefNote: string;
+  jobParams: {
+    days: number;
+    runsPerDay: number;
+    totalRuns: number;
+    maxOpsPerRun: number;
+    budgetCapUsd: number;
+    seed: number;
+  };
+  budgetCapUsd: number;
+  totalUsd: number;
+  totalTokens: number;
+  totalBounces: number;
+  tunedCount: number;
+  passRate: number;
+  finalMetrics: DayMetrics;
+  blocks: HarbourBlock[];
+  days: DayRecord[];
+}
+
+export interface GalleryStore {
+  generatedAt: string;
+  gridSeed: number;
+  starter: HarbourBlock[];
+  jobParams: {
+    days: number;
+    runsPerDay: number;
+    totalRuns: number;
+    maxOpsPerRun: number;
+    budgetCapUsd: number;
+  };
+  runs: GalleryRunEntry[];
+}
+
+export function normalizeOpenRouterKey(raw?: string): string {
+  if (!raw) return '';
+  const extracted = raw.match(/sk-or-[A-Za-z0-9_-]+/);
+  if (extracted) return extracted[0];
+  return raw
+    .replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9_-]+$/g, '')
+    .replace(/^Bearer\s+/i, '')
+    .trim();
+}
+
+export function formatTurnLabel(turn: number, runsPerDay = RUNS_PER_DAY): string {
+  if (turn <= 0) return 'Day 0';
+  const dayNum = Math.ceil(turn / runsPerDay);
+  const slot = ((turn - 1) % runsPerDay) + 1;
+  return `Day ${dayNum} · R${slot}`;
+}
+
+export function sanitizeSupervisorSteer(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/[<>{}`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 180);
+}
+
+export function sanitizeHarbourName(raw: unknown, fallback: string): string {
+  const clean = String(raw ?? '')
+    .replace(/[^a-zA-Z\s-]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 22);
+  return /^[A-Za-z][A-Za-z -]{2,21}$/.test(clean) ? clean : fallback;
+}
+
+export function generateFallbackNames(seed: number, avoidNames: Set<string> = new Set()): [string, string] {
+  const rnd = mulberry32((seed ^ 0x9e3779b9) >>> 0);
+  const pick = () => {
+    const p = ANGLO_PREFIX[Math.floor(rnd() * ANGLO_PREFIX.length)];
+    const s = ANGLO_SUFFIX[Math.floor(rnd() * ANGLO_SUFFIX.length)];
+    return `${p}${s}`;
+  };
+  let first = pick();
+  let guard = 0;
+  while (avoidNames.has(first.toLowerCase()) && guard++ < 40) first = pick();
+  let second = pick();
+  guard = 0;
+  while (
+    (second === first || second.slice(0, 3) === first.slice(0, 3) || avoidNames.has(second.toLowerCase())) &&
+    guard++ < 60
+  ) {
+    second = pick();
+  }
+  return [first, second];
+}
+
+/**
+ * Strict security boundary for untrusted LLM JSON output:
+ * - Caps directive count to MOVES_PER_TURN
+ * - Whitelists op names, integer cellIds, block kinds, and exact SCANDI_PALETTE hex colours
+ * - Zero arbitrary strings from LLM responses can ever enter harbours.json or gallery.json
+ */
+export function sanitizeDirectives(
+  rawDirectives: unknown,
+  cellCount: number,
+  fallbackPalette: string[],
+): Directive[] {
+  if (!Array.isArray(rawDirectives) || rawDirectives.length === 0) {
+    return [{ op: 'leave_alone' }];
+  }
+  const safeDefaultHex = fallbackPalette[0] || '#F4EFE4';
+  const out: Directive[] = [];
+
+  for (const item of rawDirectives.slice(0, MOVES_PER_TURN)) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const op = rec.op;
+
+    if (op === 'leave_alone') {
+      return [{ op: 'leave_alone' }];
+    }
+
+    const cellId = Number(rec.cellId);
+    if (!Number.isInteger(cellId) || cellId < 0 || cellId >= cellCount) {
+      continue;
+    }
+
+    if (op === 'place_quay') {
+      out.push({ op: 'place_quay', cellId });
+      continue;
+    }
+
+    const rawHex = typeof rec.color === 'string' ? rec.color.trim().toUpperCase() : '';
+    const color = ALLOWED_HEXES.has(rawHex) ? rawHex : safeDefaultHex;
+
+    if (op === 'place_arcade') {
+      out.push({ op: 'place_arcade', cellId, color });
+      continue;
+    }
+
+    if (op === 'place_house') {
+      const k = rec.kind;
+      const kind = k === 'workshop' || k === 'lighthouse' || k === 'house' ? k : 'house';
+      out.push({ op: 'place_house', cellId, color, kind });
+    }
+  }
+
+  return out.length > 0 ? out : [{ op: 'leave_alone' }];
+}
+
+async function safeJsonPost(
+  url: string,
+  headers: Record<string, string>,
+  body: unknown,
+  fetchImpl: typeof fetch,
+): Promise<{ ok: boolean; status: number; data: any; errMsg?: string }> {
+  try {
+    const res = await fetchImpl(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...headers },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(LLM_TIMEOUT_MS),
+    });
+    const text = await res.text();
+    if (text.length > MAX_RESPONSE_BYTES) {
+      return { ok: false, status: res.status, data: null, errMsg: `body_too_large_${text.length}` };
+    }
+    let parsed: any = null;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      return { ok: false, status: res.status, data: null, errMsg: `non_json_${res.status}` };
+    }
+    if (!res.ok) {
+      const apiErr = String(parsed?.error?.message || parsed?.error?.code || `http_${res.status}`).slice(0, 140);
+      return { ok: false, status: res.status, data: parsed, errMsg: `${res.status}:${apiErr}` };
+    }
+    return { ok: true, status: res.status, data: parsed };
+  } catch (e: any) {
+    return { ok: false, status: 0, data: null, errMsg: String(e?.name || e?.message || 'fetch_err').slice(0, 100) };
+  }
+}
+
+function extractJsonObject(rawText: string): Record<string, unknown> | null {
+  const trimmed = String(rawText || '').trim();
+  if (!trimmed) return null;
+  const cleaned = trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+  for (const candidate of [cleaned, (() => {
+    const first = cleaned.indexOf('{');
+    const last = cleaned.lastIndexOf('}');
+    return first >= 0 && last > first ? cleaned.slice(first, last + 1) : '';
+  })()]) {
+    if (!candidate) continue;
+    try {
+      const parsed = JSON.parse(candidate);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      // try next candidate
+    }
+  }
+  return null;
+}
+
+async function callProviderJson(
+  profile: RosterModel,
+  prompt: string,
+  maxTokens: number,
+  temperature: number,
+  secrets: RunnerSecrets,
+  fetchImpl: typeof fetch,
+): Promise<{
+  parsed: Record<string, unknown> | null;
+  tokensIn: number;
+  tokensOut: number;
+  billedUsd?: number;
+  generationId?: string;
+  diag?: string;
+}> {
+  const cleanKey = normalizeOpenRouterKey(secrets.openrouterApiKey);
+  if (!cleanKey) return { parsed: null, tokensIn: 0, tokensOut: 0, diag: 'no_key' };
+
+  const headers = {
+    Authorization: `Bearer ${cleanKey}`,
+    'HTTP-Referer': 'https://ticketyboo.dev',
+    'X-Title': 'ticketyboo-harbours',
+  };
+  const messages = [
+    {
+      role: 'user',
+      content: `${prompt}\nRespond ONLY with a single raw JSON object (no markdown fences, no commentary).`,
+    },
+  ];
+
+  // Give reasoning models low reasoning effort + headroom so message.content isn't starved
+  const tokenBudget = Math.max(maxTokens, 900);
+
+  let resp = await safeJsonPost(
+    'https://openrouter.ai/api/v1/chat/completions',
+    headers,
+    {
+      model: profile.modelId,
+      response_format: { type: 'json_object' },
+      reasoning: { effort: 'low' },
+      usage: { include: true },
+      temperature,
+      max_tokens: tokenBudget,
+      messages,
+    },
+    fetchImpl,
+  );
+
+  let text = resp.data?.choices?.[0]?.message?.content;
+  if (!resp.ok || !text) {
+    resp = await safeJsonPost(
+      'https://openrouter.ai/api/v1/chat/completions',
+      headers,
+      {
+        model: profile.modelId,
+        usage: { include: true },
+        temperature,
+        max_tokens: tokenBudget,
+        messages,
+      },
+      fetchImpl,
+    );
+    text = resp.data?.choices?.[0]?.message?.content;
+  }
+
+  if (!resp.ok) {
+    return { parsed: null, tokensIn: 0, tokensOut: 0, diag: resp.errMsg || `http_${resp.status}` };
+  }
+
+  const parsed = extractJsonObject(text);
+  if (!parsed) {
+    const finish = resp.data?.choices?.[0]?.finish_reason || 'unknown';
+    return { parsed: null, tokensIn: 0, tokensOut: 0, diag: `parse_fail_finish_${finish}` };
+  }
+
+  const rawCost = Number(resp.data?.usage?.cost);
+  const billedUsd = Number.isFinite(rawCost) && rawCost >= 0 ? Number(rawCost.toFixed(6)) : undefined;
+  const generationId = typeof resp.data?.id === 'string' ? resp.data.id.slice(0, 80) : undefined;
+
+  return {
+    parsed,
+    tokensIn: Math.max(0, Number(resp.data?.usage?.prompt_tokens) || 680),
+    tokensOut: Math.max(0, Number(resp.data?.usage?.completion_tokens) || 120),
+    billedUsd,
+    generationId,
+  };
+}
+
+async function chooseHarbourName(
+  profile: RosterModel,
+  fallback: string,
+  avoidNames: string[],
+  secrets: RunnerSecrets,
+  fetchImpl: typeof fetch,
+): Promise<string> {
+  const prompt = [
+    'Invent one unique, grounded English coastal harbour village name (1 short word, e.g. Alderwick, Saltcombe, Wrenhaven, Bramport).',
+    avoidNames.length > 0 ? `Do not use any of: ${avoidNames.slice(0, 16).join(', ')}.` : '',
+    'Return strict JSON: {"name":"<Name>"}',
+  ].filter(Boolean).join('\n');
+
+  const res = await callProviderJson(profile, prompt, 512, 0.9, secrets, fetchImpl);
+  if (!res.parsed) return fallback;
+  const cand = sanitizeHarbourName(res.parsed.name, fallback);
+  if (avoidNames.some(n => n.toLowerCase() === cand.toLowerCase())) return fallback;
+  return cand;
+}
+
+function hasLighthouse(map: Map<string, HarbourBlock>): boolean {
+  for (const b of map.values()) if (b.kind === 'lighthouse') return true;
+  return false;
+}
+
+function deterministicFallbackTurn(
+  profile: RosterModel,
+  turn: number,
+  grid: OrganicGrid,
+  map: Map<string, HarbourBlock>,
+  rnd: () => number,
+): { directives: Directive[]; tokensIn: number; tokensOut: number; usd: number; note: string; usedLive: boolean } {
+  const cands = computeValidTargets(grid, map);
+  const pick = <T,>(arr: T[]) => arr[Math.floor(rnd() * arr.length)];
+  const pickCol = () => profile.palette[Math.floor(rnd() * profile.palette.length)];
+  const byDist = (arr: number[], outerFirst: boolean) =>
+    arr.slice().sort((a, b) => {
+      const da = Math.hypot(grid.cells[a].center[0], grid.cells[a].center[1]);
+      const db = Math.hypot(grid.cells[b].center[0], grid.cells[b].center[1]);
+      return outerFirst ? db - da : da - db;
+    });
+
+  const directives: Directive[] = [];
+  while (directives.length < MOVES_PER_TURN) {
+    const r = rnd();
+    if (profile.style === 'sanctuary') {
+      if (cands.quays.length && (r < 0.48 || cands.openPlots.length < 3)) {
+        directives.push({ op: 'place_quay', cellId: pick(byDist(cands.quays, false).slice(0, 5)) });
+      } else if (cands.openPlots.length && r < 0.82) {
+        directives.push({ op: 'place_house', cellId: pick(cands.openPlots), color: pickCol(), kind: rnd() < 0.3 ? 'workshop' : 'house' });
+      } else if (cands.lighthouses.length && !hasLighthouse(map)) {
+        directives.push({ op: 'place_house', cellId: pick(cands.lighthouses), color: '#F4EFE4', kind: 'lighthouse' });
+      } else if (cands.stackable.length) {
+        const low = cands.stackable.filter(id => topLevelOf(map, id) <= 2);
+        directives.push({ op: 'place_house', cellId: pick(low.length ? low : cands.stackable), color: pickCol(), kind: 'house' });
+      } else break;
+    } else {
+      if (cands.lighthouses.length && !hasLighthouse(map) && turn >= 6) {
+        directives.push({ op: 'place_house', cellId: pick(cands.lighthouses), color: pickCol(), kind: 'lighthouse' });
+      } else if (cands.arcades.length && r < 0.26) {
+        directives.push({ op: 'place_arcade', cellId: pick(cands.arcades), color: pickCol() });
+      } else if (cands.stackable.length && r < 0.66) {
+        directives.push({ op: 'place_house', cellId: pick(byDist(cands.stackable, false).slice(0, 5)), color: pickCol(), kind: 'house' });
+      } else if (cands.openPlots.length && r < 0.86) {
+        directives.push({ op: 'place_house', cellId: pick(cands.openPlots), color: pickCol(), kind: rnd() < 0.28 ? 'workshop' : 'house' });
+      } else if (cands.quays.length) {
+        directives.push({ op: 'place_quay', cellId: pick(byDist(cands.quays, false).slice(0, 5)) });
+      } else break;
+    }
+  }
+
+  return {
+    directives: directives.length ? directives : [{ op: 'leave_alone' }],
+    tokensIn: 0,
+    tokensOut: 0,
+    usd: 0,
+    note: `${profile.style} · sim fallback`,
+    usedLive: false,
+  };
+}
+
+async function runSingleValeTurn(
+  vale: ExtendedDripStore['valeA'],
+  profile: RosterModel,
+  turn: number,
+  seed: number,
+  grid: OrganicGrid,
+  secrets: RunnerSecrets,
+  fetchImpl: typeof fetch,
+): Promise<{ usedLive: boolean }> {
+  const map = indexBlocks(vale.blocks);
+  const mat: Materials = { ...vale.days.at(-1)!.metrics.materials };
+  const turnLabel = formatTurnLabel(turn);
+
+  // Hard wallet circuit breaker: refuse outbound call if 7-day cap reached
+  if (vale.totalUsd >= vale.budgetCapUsd) {
+    const app = applyDirectives(grid, map, mat, [{ op: 'leave_alone' }], MOVES_PER_TURN);
+    replenishMaterials(grid, map, mat, true);
+    const metrics = computeMetrics(grid, map, mat);
+    vale.days.push({
+      day: turn,
+      turnLabel,
+      added: app.added,
+      bounces: [],
+      usd: 0,
+      note: 'budget cap reached · hold',
+      pipeline: {
+        runId: `run-${String(turn).padStart(3, '0')}`,
+        gateContract: 'pivotly-jankgate-v1',
+        costSource: 'openrouter-billed',
+        tokensIn: 0,
+        tokensOut: 0,
+        usd: 0,
+        proposed: 1,
+        accepted: 1,
+        bounced: 0,
+        tuned: false,
+        passRate: vale.passRate,
+        ciStatus: 'idle',
+      },
+      metrics,
+    });
+    vale.blocks = [...map.values()];
+    return { usedLive: false };
+  }
+
+  const cands = computeValidTargets(grid, map);
+  const lastBounces = vale.days.at(-1)?.bounces || [];
+  const bounceHint = lastBounces.length > 0
+    ? `Previous turn gate bounces to avoid repeating: ${lastBounces.map(b => b.code).join(', ')}.`
+    : '';
+  const latestSup = vale.supervisorNotes?.at(-1);
+  const supervisorHint = latestSup
+    ? `Daily supervisor review (Day ${latestSup.day}, verdict=${latestSup.verdict}, score=${latestSup.score}/10): ${latestSup.steer}`
+    : '';
+
+  const prompt = [
+    `You are managing the coastal harbour "${vale.harbourName}" under Pivotly governed controls (turn ${turn} of ${MAX_TURNS}, ${turnLabel}).`,
+    `Return strict JSON {"directives":[...]} with 1 to ${MOVES_PER_TURN} calm moves (or [{"op":"leave_alone"}]).`,
+    bounceHint,
+    supervisorHint,
+    'Allowed ops:',
+    `- {"op":"place_quay","cellId":<int>} from connected candidates (blocked if >=5 open quays unbuilt): ${JSON.stringify(cands.quays.slice(0, 12))}`,
+    `- {"op":"place_house","cellId":<int>,"color":<hex>,"kind":"house"|"workshop"|"lighthouse"} from openPlots: ${JSON.stringify(cands.openPlots.slice(0, 10))}, stackable: ${JSON.stringify(cands.stackable.slice(0, 10))}, waterfront lighthouses: ${JSON.stringify(cands.lighthouses.slice(0, 6))}`,
+    `- {"op":"place_arcade","cellId":<int>,"color":<hex>} from: ${JSON.stringify(cands.arcades.slice(0, 6))}`,
+    `Allowed wall hexes: ${JSON.stringify(profile.palette)} (full palette: ${SCANDI_PALETTE.map(s => s.wall).join(', ')})`,
+    `Available materials: ${JSON.stringify(mat)}, current blocks=${map.size}, openPlots=${cands.openPlots.length}. Keep waterfront balanced with varied heights, workshops, and a beacon.`,
+  ].filter(Boolean).join('\n');
+
+  const liveRes = await callProviderJson(profile, prompt, 900, 0.7, secrets, fetchImpl);
+  let directives: Directive[];
+  let tokensIn = 0;
+  let tokensOut = 0;
+  let usd = 0;
+  let note = '';
+  let usedLive = false;
+  let generationId: string | undefined;
+  let costSource: 'openrouter-billed' | 'model-rate' | 'sim-estimate' = 'sim-estimate';
+
+  if (liveRes.parsed) {
+    directives = sanitizeDirectives(liveRes.parsed.directives, grid.cells.length, profile.palette);
+    tokensIn = liveRes.tokensIn;
+    tokensOut = liveRes.tokensOut;
+    if (liveRes.billedUsd !== undefined) {
+      usd = liveRes.billedUsd;
+      costSource = 'openrouter-billed';
+    } else {
+      usd = Number(((tokensIn * profile.inPerM + tokensOut * profile.outPerM) / 1e6).toFixed(6));
+      costSource = 'model-rate';
+    }
+    generationId = liveRes.generationId;
+    note = `${profile.modelName} live`;
+    usedLive = true;
+  } else {
+    const rnd = mulberry32(((seed + (vale.id === 'A' ? 0 : 7919)) ^ (turn * 2654435761)) >>> 0);
+    const fb = deterministicFallbackTurn(profile, turn, grid, map, rnd);
+    directives = fb.directives;
+    note = `${fb.note} (${liveRes.diag || 'no_resp'})`;
+  }
+
+  const app = applyDirectives(grid, map, mat, directives, MOVES_PER_TURN);
+  replenishMaterials(grid, map, mat, app.choseRestraint);
+  const metrics = computeMetrics(grid, map, mat);
+
+  const prevProp = vale.days.reduce((s, d) => s + d.pipeline.proposed, 0);
+  const prevAcc = vale.days.reduce((s, d) => s + d.pipeline.accepted, 0);
+  const prop = Math.min(MOVES_PER_TURN, directives.length);
+  const acc = app.choseRestraint ? 1 : app.added.length;
+  const totalProp = prevProp + prop;
+  const totalAcc = prevAcc + acc;
+  const passRate = totalProp > 0 ? Math.round((totalAcc / totalProp) * 100) : 100;
+  const tuned = app.bounces.length > 0;
+
+  vale.totalUsd = Number((vale.totalUsd + usd).toFixed(6));
+  vale.totalTokens += tokensIn + tokensOut;
+  vale.totalBounces += app.bounces.length;
+  if (tuned) vale.tunedCount += 1;
+  vale.passRate = passRate;
+  vale.blocks = [...map.values()];
+
+  vale.days.push({
+    day: turn,
+    turnLabel,
+    added: app.added,
+    bounces: app.bounces,
+    usd,
+    note,
+    pipeline: {
+      runId: `run-${String(turn).padStart(3, '0')}`,
+      gateContract: 'pivotly-jankgate-v1',
+      generationId,
+      costSource,
+      tokensIn,
+      tokensOut,
+      usd,
+      proposed: prop,
+      accepted: acc,
+      bounced: app.bounces.length,
+      tuned,
+      passRate,
+      ciStatus: app.choseRestraint ? 'idle' : (tuned ? 'tuned' : 'shipped'),
+    },
+    metrics,
+  });
+
+  return { usedLive };
+}
+
+const VALID_VERDICTS = new Set(['balanced', 'flat_sprawl', 'monotone', 'cramped', 'stalled']);
+
+/**
+ * Bounded Daily Supervisor (runs once every 24h on turns 4, 8, 12):
+ * - Read-only on code and JankGate laws
+ * - Inspects architectural balance, palette diversity, and bounce patterns
+ * - Emits a single sanitized <=180 char steer fed into the builder's next 24h runs
+ */
+async function runDailySupervisorReview(
+  vale: ExtendedDripStore['valeA'],
+  turn: number,
+  now: Date,
+  secrets: RunnerSecrets,
+  fetchImpl: typeof fetch,
+): Promise<SupervisorNote | null> {
+  if (!secrets.openrouterApiKey || turn <= 0 || turn % RUNS_PER_DAY !== 0) return null;
+
+  const dayNum = Math.ceil(turn / RUNS_PER_DAY);
+  const latestMetrics = vale.days.at(-1)!.metrics;
+  const uniqueColors = new Set(vale.blocks.filter(b => b.level > 0).map(b => b.color.toUpperCase())).size;
+  const openPlots = latestMetrics.quayCount - latestMetrics.buildingCount;
+  const recentBounces = vale.days.slice(-RUNS_PER_DAY).flatMap(d => d.bounces.map(b => b.code));
+
+  const prompt = [
+    `You are the daily architectural supervisor reviewing "${vale.harbourName}" (built by ${vale.modelName || vale.model}) at the end of Day ${dayNum} of ${SPRINT_DAYS}.`,
+    `Metrics: blocks=${latestMetrics.blockCount}, quays=${latestMetrics.quayCount}, developedPlots=${latestMetrics.buildingCount}, openPlots=${openPlots}, workshops=${latestMetrics.workshopCount}, lighthouses=${latestMetrics.lighthouseCount}, maxHeight=L${latestMetrics.maxHeight}, wallColorsUsed=${uniqueColors}, gatePassRate=${vale.passRate}%.`,
+    `Recent gate bounces (last 24h): ${recentBounces.length ? recentBounces.join(', ') : 'none'}.`,
+    'Evaluate architectural balance (avoid flat empty quay sprawl, monotone single-colour blocks, or cramped towers without waterfront charm).',
+    'Return strict JSON: {"verdict":"balanced"|"flat_sprawl"|"monotone"|"cramped"|"stalled","score":<int 1-10>,"steer":"<one concrete architectural instruction <= 150 chars for the next 24h>"}',
+  ].join('\n');
+
+  const res = await callProviderJson(SUPERVISOR_PROFILE, prompt, 400, 0.3, secrets, fetchImpl);
+  if (!res.parsed) return null;
+
+  const rawVerdict = String(res.parsed.verdict || '').toLowerCase();
+  const verdict = (VALID_VERDICTS.has(rawVerdict) ? rawVerdict : 'balanced') as SupervisorNote['verdict'];
+  const rawScore = Number(res.parsed.score);
+  const score = Number.isFinite(rawScore) ? Math.max(1, Math.min(10, Math.round(rawScore))) : 7;
+  const steer = sanitizeSupervisorSteer(res.parsed.steer) || 'Keep alternating waterfront plots with stepped cottages and varied Nordic tones.';
+  const usd = res.billedUsd !== undefined
+    ? res.billedUsd
+    : Number(((res.tokensIn * SUPERVISOR_PROFILE.inPerM + res.tokensOut * SUPERVISOR_PROFILE.outPerM) / 1e6).toFixed(6));
+
+  const note: SupervisorNote = {
+    turn,
+    day: dayNum,
+    reviewerModel: SUPERVISOR_PROFILE.modelId,
+    verdict,
+    score,
+    steer,
+    usd,
+    createdAt: now.toISOString(),
+  };
+  if (!vale.supervisorNotes) vale.supervisorNotes = [];
+  vale.supervisorNotes.push(note);
+  return note;
+}
+
+export function selectRosterPair(sprintIndex: number, roster: RosterModel[] = DEFAULT_ROSTER): [RosterModel, RosterModel] {
+  const n = roster.length;
+  const idxA = (sprintIndex * 2) % n;
+  let idxB = (sprintIndex * 2 + 1) % n;
+  if (idxB === idxA) idxB = (idxA + 1) % n;
+  return [roster[idxA], roster[idxB]];
+}
+
+export function archiveFinishedSprintToGallery(
+  store: ExtendedDripStore,
+  existingGallery: GalleryStore | null,
+): GalleryStore {
+  const base: GalleryStore = existingGallery || {
+    generatedAt: new Date().toISOString(),
+    gridSeed: store.meta.gridSeed || GRID_SEED,
+    starter: store.starter,
+    jobParams: {
+      days: SPRINT_DAYS,
+      runsPerDay: RUNS_PER_DAY,
+      totalRuns: MAX_TURNS,
+      maxOpsPerRun: MOVES_PER_TURN,
+      budgetCapUsd: BUDGET_CAP_USD,
+    },
+    runs: [],
+  };
+
+  const sprintTag = store.meta.sprintId || `sprint-${store.meta.simSeed}`;
+  const toEntry = (vale: ExtendedDripStore['valeA'], side: 'left' | 'right'): GalleryRunEntry => {
+    const finalMetrics = vale.days.at(-1)!.metrics;
+    const shortName = vale.modelName || vale.foreman.replace(/^Pivotly\s*\+\s*/i, '');
+    return {
+      id: `${sprintTag}-${vale.id.toLowerCase()}-${vale.harbourName.toLowerCase().replace(/\s+/g, '-')}`,
+      harbourName: vale.harbourName,
+      modelName: shortName,
+      modelId: vale.model,
+      providerLabel: vale.providerLabel || (store.meta.mode === 'live' ? 'Live 7d Sprint' : 'Sim Harness'),
+      side,
+      mode: store.meta.mode === 'live' ? 'live-api' : 'local-sim',
+      briefNote: `${vale.harbourName} built across ${vale.days.length - 1} governed runs (${finalMetrics.blockCount} blocks, H${finalMetrics.maxHeight}).`,
+      jobParams: {
+        days: store.meta.sprintDays || SPRINT_DAYS,
+        runsPerDay: store.meta.runsPerDay || RUNS_PER_DAY,
+        totalRuns: store.meta.maxTurns || MAX_TURNS,
+        maxOpsPerRun: MOVES_PER_TURN,
+        budgetCapUsd: vale.budgetCapUsd,
+        seed: store.meta.simSeed,
+      },
+      budgetCapUsd: vale.budgetCapUsd,
+      totalUsd: vale.totalUsd,
+      totalTokens: vale.totalTokens,
+      totalBounces: vale.totalBounces,
+      tunedCount: vale.tunedCount,
+      passRate: vale.passRate,
+      finalMetrics,
+      blocks: vale.blocks,
+      days: vale.days,
+    };
+  };
+
+  const existingIds = new Set(base.runs.map(r => r.id));
+  const entryA = toEntry(store.valeA, 'left');
+  const entryB = toEntry(store.valeB, 'right');
+  const prepended = [entryA, entryB].filter(e => !existingIds.has(e.id));
+
+  return {
+    ...base,
+    generatedAt: new Date().toISOString(),
+    runs: [...prepended, ...base.runs].slice(0, MAX_GALLERY_RUNS),
+  };
+}
+
+export async function charterNewSprint(
+  sprintIndex: number,
+  now: Date,
+  avoidNames: string[],
+  secrets: RunnerSecrets,
+  roster: RosterModel[] = DEFAULT_ROSTER,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ExtendedDripStore> {
+  const grid = buildOrganicGrid(GRID_SEED);
+  const starter = createStarterHarbour(grid);
+  const starterMap = indexBlocks(starter);
+  const initMatA = createInitialMaterials();
+  const initMatB = createInitialMaterials();
+  const initMetricsA = computeMetrics(grid, starterMap, initMatA);
+  const initMetricsB = computeMetrics(grid, starterMap, initMatB);
+
+  const simSeed = Number(`${now.getUTCFullYear()}${String(now.getUTCMonth() + 1).padStart(2, '0')}${String(now.getUTCDate()).padStart(2, '0')}`) + sprintIndex * 37;
+  const [profA, profB] = selectRosterPair(sprintIndex, roster);
+  const avoidSet = new Set(avoidNames.map(x => x.toLowerCase()));
+  const [fbA, fbB] = generateFallbackNames(simSeed, avoidSet);
+
+  const nameA = await chooseHarbourName(profA, fbA, avoidNames, secrets, fetchImpl);
+  const nameB = await chooseHarbourName(profB, fbB, [...avoidNames, nameA], secrets, fetchImpl);
+
+  const day0Pipe = () => ({
+    runId: 'run-000',
+    gateContract: 'pivotly-jankgate-v1',
+    tokensIn: 0,
+    tokensOut: 0,
+    usd: 0,
+    proposed: 0,
+    accepted: 0,
+    bounced: 0,
+    tuned: false,
+    passRate: 100,
+    ciStatus: 'idle' as const,
+  });
+
+  const sprintId = `s${String(sprintIndex).padStart(3, '0')}-${now.toISOString().slice(0, 10)}`;
+
+  return {
+    meta: {
+      gridSeed: GRID_SEED,
+      simSeed,
+      movesPerDay: MOVES_PER_TURN,
+      mode: 'local-sim',
+      currentDay: 0,
+      sprintIndex,
+      sprintId,
+      sprintDays: SPRINT_DAYS,
+      runsPerDay: RUNS_PER_DAY,
+      maxTurns: MAX_TURNS,
+      updatedAt: now.toISOString(),
+    },
+    starter,
+    valeA: {
+      id: 'A',
+      harbourName: nameA,
+      label: nameA,
+      foreman: `Pivotly + ${profA.modelName}`,
+      modelName: profA.modelName,
+      providerLabel: profA.providerLabel,
+      model: profA.modelId,
+      style: profA.style,
+      budgetCapUsd: BUDGET_CAP_USD,
+      totalUsd: 0,
+      totalTokens: 0,
+      totalBounces: 0,
+      tunedCount: 0,
+      passRate: 100,
+      blocks: starter,
+      days: [
+        {
+          day: 0,
+          turnLabel: 'Day 0',
+          added: [],
+          bounces: [],
+          usd: 0,
+          note: `${nameA} chartered`,
+          pipeline: day0Pipe(),
+          metrics: initMetricsA,
+        },
+      ],
+    },
+    valeB: {
+      id: 'B',
+      harbourName: nameB,
+      label: nameB,
+      foreman: `Pivotly + ${profB.modelName}`,
+      modelName: profB.modelName,
+      providerLabel: profB.providerLabel,
+      model: profB.modelId,
+      style: profB.style,
+      budgetCapUsd: BUDGET_CAP_USD,
+      totalUsd: 0,
+      totalTokens: 0,
+      totalBounces: 0,
+      tunedCount: 0,
+      passRate: 100,
+      blocks: starter,
+      days: [
+        {
+          day: 0,
+          turnLabel: 'Day 0',
+          added: [],
+          bounces: [],
+          usd: 0,
+          note: `${nameB} chartered`,
+          pipeline: day0Pipe(),
+          metrics: initMetricsB,
+        },
+      ],
+    },
+  };
+}
+
+export interface StepResult {
+  actionTaken: 'stepped' | 'rotated_and_stepped' | 'reset_and_stepped' | 'skipped_min_interval';
+  store: ExtendedDripStore;
+  gallery: GalleryStore | null;
+  archivedSprint: ExtendedDripStore | null;
+}
+
+export async function advanceHarbourSprint(params: {
+  currentStore: ExtendedDripStore | null;
+  currentGallery: GalleryStore | null;
+  secrets: RunnerSecrets;
+  now?: Date;
+  force?: boolean;
+  reset?: boolean;
+  minIntervalMinutes?: number;
+  roster?: RosterModel[];
+  fetchImpl?: typeof fetch;
+}): Promise<StepResult> {
+  const now = params.now || new Date();
+  const roster = params.roster || DEFAULT_ROSTER;
+  const fetchImpl = params.fetchImpl || fetch;
+  const minIntervalMs = (params.minIntervalMinutes ?? 180) * 60_000;
+
+  let store = params.currentStore;
+  let gallery = params.currentGallery;
+  let archivedSprint: ExtendedDripStore | null = null;
+  let actionTaken: StepResult['actionTaken'] = 'stepped';
+
+  // Anti-duplicate-trigger guard unless force/reset
+  if (store && !params.force && !params.reset && store.meta.updatedAt) {
+    const elapsed = now.getTime() - new Date(store.meta.updatedAt).getTime();
+    if (elapsed >= 0 && elapsed < minIntervalMs) {
+      return { actionTaken: 'skipped_min_interval', store, gallery: null, archivedSprint: null };
+    }
+  }
+
+  const usedGalleryNames = (gallery?.runs || []).map(r => r.harbourName);
+
+  if (!store || params.reset) {
+    const nextIdx = params.reset ? (store?.meta.sprintIndex ?? 0) : 0;
+    store = await charterNewSprint(nextIdx, now, usedGalleryNames, params.secrets, roster, fetchImpl);
+    actionTaken = 'reset_and_stepped';
+  } else if (store.valeA.days.length - 1 >= MAX_TURNS) {
+    // Previous 7-day sprint finished its 14 runs and displayed for a full window: archive & rotate!
+    // Only archive genuine live runs (or if explicitly running live) so pre-launch placeholder doesn't duplicate
+    if (store.meta.mode === 'live') {
+      archivedSprint = JSON.parse(JSON.stringify(store)) as ExtendedDripStore;
+      gallery = archiveFinishedSprintToGallery(store, gallery);
+    }
+    const nextIdx = (store.meta.sprintIndex ?? 0) + 1;
+    const allUsed = [...usedGalleryNames, store.valeA.harbourName, store.valeB.harbourName];
+    store = await charterNewSprint(nextIdx, now, allUsed, params.secrets, roster, fetchImpl);
+    actionTaken = 'rotated_and_stepped';
+  }
+
+  const grid = buildOrganicGrid(store.meta.gridSeed || GRID_SEED);
+  const sprintIdx = store.meta.sprintIndex ?? 0;
+  const [profA, profB] = selectRosterPair(sprintIdx, roster);
+  const nextTurn = store.valeA.days.length;
+
+  const [resA, resB] = await Promise.all([
+    runSingleValeTurn(store.valeA, profA, nextTurn, store.meta.simSeed, grid, params.secrets, fetchImpl),
+    runSingleValeTurn(store.valeB, profB, nextTurn, store.meta.simSeed, grid, params.secrets, fetchImpl),
+  ]);
+
+  if (resA.usedLive || resB.usedLive) {
+    store.meta.mode = 'live';
+  }
+  store.meta.currentDay = store.valeA.days.length - 1;
+  store.meta.sprintDays = store.meta.sprintDays || SPRINT_DAYS;
+  store.meta.runsPerDay = store.meta.runsPerDay || RUNS_PER_DAY;
+  store.meta.maxTurns = store.meta.maxTurns || MAX_TURNS;
+  store.meta.updatedAt = now.toISOString();
+
+  // Quiet daily semantic supervisor pass at end of Day 1, Day 2, Day 3 (turns 4, 8, 12)
+  if (store.meta.mode === 'live' && store.meta.currentDay % RUNS_PER_DAY === 0) {
+    await Promise.all([
+      runDailySupervisorReview(store.valeA, store.meta.currentDay, now, params.secrets, fetchImpl),
+      runDailySupervisorReview(store.valeB, store.meta.currentDay, now, params.secrets, fetchImpl),
+    ]);
+  }
+
+  return {
+    actionTaken,
+    store,
+    gallery: archivedSprint ? gallery : null,
+    archivedSprint,
+  };
+}

@@ -52,13 +52,20 @@ export interface LawBounce {
     | 'HEIGHT_LIMIT'
     | 'INSUFFICIENT_MATERIALS'
     | 'INVALID_ARCADE'
-    | 'LIGHTHOUSE_NEEDS_WATERFRONT';
+    | 'LIGHTHOUSE_NEEDS_WATERFRONT'
+    | 'QUAY_SPRAWL_LIMIT'
+    | 'UNBALANCED_SPIRE';
   detail: string;
 }
 
 export interface PipelineTelemetry {
   runId: string;
-  worktree: string;
+  /** Honest serverless harness contract identifier (replaces synthetic worktree names) */
+  gateContract?: string;
+  /** OpenRouter generation ID when executed via live API */
+  generationId?: string;
+  /** Provenance of the USD cost figure */
+  costSource?: 'openrouter-billed' | 'model-rate' | 'sim-estimate';
   tokensIn: number;
   tokensOut: number;
   usd: number;
@@ -95,6 +102,17 @@ export interface DayRecord {
   metrics: DayMetrics;
 }
 
+export interface SupervisorNote {
+  turn: number;
+  day: number;
+  reviewerModel: string;
+  verdict: 'balanced' | 'flat_sprawl' | 'monotone' | 'cramped' | 'stalled';
+  score: number;
+  steer: string;
+  usd: number;
+  createdAt: string;
+}
+
 export interface HarbourTimeline {
   id: 'A' | 'B';
   /** Unique coastal harbour name chosen by the LLM on Day 0 */
@@ -111,6 +129,8 @@ export interface HarbourTimeline {
   passRate: number;
   blocks: HarbourBlock[];
   days: DayRecord[];
+  /** Quiet daily supervisor reviews (stored in JSON audit trail, kept off live UI until promoted) */
+  supervisorNotes?: SupervisorNote[];
 }
 
 export interface DripStore {

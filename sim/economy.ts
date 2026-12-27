@@ -10,6 +10,8 @@ import type {
 import { VALID_WALL_COLORS } from './palette.js';
 
 export const MAX_STORY = 6;
+/** Anti-gaming cap: cannot pave more empty sea quays once 5+ open quay plots are unbuilt */
+export const MAX_OPEN_QUAYS = 5;
 
 export const COSTS = {
   quay:       { timber: 2, stone: 3 },
@@ -141,7 +143,7 @@ export function replenishMaterials(
 /**
  * Deterministic JankGate / Structural Assurance Engine:
  * Every patch proposed by a foreman runs in an isolated worktree through these invariant checks
- * before merge, rejecting invalid schemas, disconnected quays, unsupported stories, or bad lighthouses.
+ * before merge — rejecting invalid schemas, disconnected quays, unsupported stories, or bad lighthouses.
  */
 export function applyDirectives(
   grid: OrganicGrid,
@@ -190,6 +192,14 @@ export function applyDirectives(
         bounces.push({ code: 'DISCONNECTED_QUAY', detail: `cell ${cellId} not adjacent to existing quay` });
         continue;
       }
+      let openQuays = 0;
+      for (const b of map.values()) {
+        if (b.level === 0 && topLevelOf(map, b.cellId) === 0) openQuays++;
+      }
+      if (openQuays >= MAX_OPEN_QUAYS) {
+        bounces.push({ code: 'QUAY_SPRAWL_LIMIT', detail: `${openQuays} open quays unbuilt; develop waterfront before paving more` });
+        continue;
+      }
       const c = COSTS.quay;
       if (materials.timber < c.timber || materials.stone < c.stone) {
         bounces.push({ code: 'INSUFFICIENT_MATERIALS', detail: `quay needs ${c.timber}T/${c.stone}S` });
@@ -210,6 +220,13 @@ export function applyDirectives(
       if (nextLevel > MAX_STORY) {
         bounces.push({ code: 'HEIGHT_LIMIT', detail: `cell ${cellId} at max height L${MAX_STORY}` });
         continue;
+      }
+      if (nextLevel >= 4) {
+        const adjQuays = cell.neighbors.filter(n => n >= 0 && map.has(blockKey(n, 0))).length;
+        if (adjQuays < 3) {
+          bounces.push({ code: 'UNBALANCED_SPIRE', detail: `L${nextLevel} spire at cell ${cellId} requires >=3 adjacent quays` });
+          continue;
+        }
       }
       const kind: BlockKind = d.kind === 'lighthouse'
         ? 'lighthouse'
@@ -296,7 +313,7 @@ export function computeValidTargets(grid: OrganicGrid, map: Map<string, HarbourB
   }
 
   return {
-    quays: [...quays],
+    quays: openPlots.length >= MAX_OPEN_QUAYS ? [] : [...quays],
     openPlots,
     stackable,
     lighthouses,

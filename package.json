@@ -13,14 +13,13 @@
     "gallery": "tsx scripts/genGallery.ts"
   },
   "dependencies": {
-    "three": "^0.172.0"
+    "three": "^0.170.0"
   },
   "devDependencies": {
-    "@types/node": "^22.10.0",
-    "@types/three": "^0.172.0",
+    "@types/three": "^0.170.0",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vite": "^6.4.6",
-    "vitest": "^2.1.9"
+    "vite": "^6.0.5",
+    "vitest": "^2.1.8"
   }
 }
