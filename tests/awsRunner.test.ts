@@ -3,6 +3,7 @@ import {
   advanceHarbourSprint,
   BUDGET_CAP_USD,
   MAX_TURNS,
+  RUNS_PER_DAY,
   sanitizeDirectives,
   sanitizeHarbourName,
   type ExtendedDripStore,
@@ -102,6 +103,79 @@ describe('AWS Harbour Runner Security & Lifecycle Bubble', () => {
     expect(apiCalls).toBe(callsAfterFirst);
     expect(capped.store.valeA.days.at(-1)?.note).toBe('budget cap reached · hold');
     expect(capped.store.valeB.days.at(-1)?.note).toBe('budget cap reached · hold');
+  });
+
+  it('holds the turn (never simulates) when the live API fails, and keeps held turns out of the pass rate', async () => {
+    const failingFetch: typeof fetch = async () =>
+      new Response(JSON.stringify({ error: { message: 'upstream <b>boom</b>' } }), { status: 503 });
+
+    const res = await advanceHarbourSprint({
+      currentStore: null,
+      currentGallery: null,
+      secrets: { openrouterApiKey: 'k-or' },
+      now: new Date('2026-12-27T08:00:00Z'),
+      fetchImpl: failingFetch,
+    });
+
+    expect(res.held.length).toBe(2);
+    expect(res.store.meta.heldTurns).toBe(2);
+    expect(res.store.meta.mode).toBe('local-sim');
+    for (const vale of [res.store.valeA, res.store.valeB]) {
+      const turn = vale.days.at(-1)!;
+      expect(turn.pipeline.provenance).toBe('held');
+      expect(turn.added.length).toBe(0);
+      expect(turn.usd).toBe(0);
+      expect(turn.pipeline.proposed).toBe(0);
+      expect(turn.note).toContain('turn held');
+      expect(turn.note).not.toMatch(/[<>]/);
+    }
+  });
+
+  it('counts supervisor spend in the harbour total and strips unsafe characters from generation IDs', async () => {
+    const mockFetch: typeof fetch = async (_input, init) => {
+      const body = JSON.parse(String(init?.body || '{}'));
+      const text = String(body?.messages?.[0]?.content || '');
+      if (text.includes('daily architectural supervisor')) {
+        return new Response(
+          JSON.stringify({
+            id: 'gen-<img src=x>',
+            choices: [{ message: { content: '{"verdict":"balanced","score":8,"steer":"Add a quay <script>x</script>"}' } }],
+            usage: { prompt_tokens: 400, completion_tokens: 60, cost: 0.001 },
+          }),
+          { status: 200 },
+        );
+      }
+      const isName = text.includes('coastal harbour village name');
+      return new Response(
+        JSON.stringify({
+          id: 'gen-abc<script>123',
+          choices: [{ message: { content: isName ? '{"name":"Larkhaven"}' : '{"directives":[{"op":"leave_alone"}]}' } }],
+          usage: { prompt_tokens: 500, completion_tokens: 80, cost: 0.0002 },
+        }),
+        { status: 200 },
+      );
+    };
+
+    let store: ExtendedDripStore | null = null;
+    for (let t = 1; t <= RUNS_PER_DAY; t++) {
+      const res = await advanceHarbourSprint({
+        currentStore: store,
+        currentGallery: null,
+        secrets: { openrouterApiKey: 'k-or' },
+        now: new Date(Date.parse('2026-12-27T00:00:00Z') + t * 4 * 3600_000),
+        fetchImpl: mockFetch,
+      });
+      store = res.store;
+    }
+
+    const vale = store!.valeA;
+    const turnSpend = vale.days.reduce((s, d) => s + d.pipeline.usd, 0);
+    const supSpend = (vale.supervisorNotes || []).reduce((s, n) => s + n.usd, 0);
+    expect(supSpend).toBeGreaterThan(0);
+    expect(vale.totalUsd).toBeCloseTo(turnSpend + supSpend, 6);
+    expect(vale.days.at(-1)!.pipeline.generationId).toMatch(/^[A-Za-z0-9._-]+$/);
+    expect(vale.days.at(-1)!.pipeline.generationId).toBe('gen-abcscript123');
+    expect(vale.supervisorNotes![0].steer).not.toMatch(/[<>]/);
   });
 
   it('runs a full 18-turn 3-day sprint with daily supervisor reviews, archives to gallery, and rotates', async () => {

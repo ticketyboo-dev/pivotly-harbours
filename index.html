@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#F7F5EE" media="(prefers-color-scheme: light)" />
@@ -180,6 +181,7 @@
     .rc-ok { color: var(--ok); font-weight: 600; }
     .rc-bounce { color: var(--accent); font-weight: 600; }
     .rc-gen { color: var(--muted); font-size: 8.5px; word-break: break-all; }
+    .receipt-table tr.rc-sup td { font-size: 9px; background: rgba(var(--paper-rgb), 0.6); }
     @media (max-width: 820px) { .receipts-grid { grid-template-columns: 1fr; } }
 
     /* Open Test Runs 2x2 Grid */
@@ -339,7 +341,7 @@
       <section class="hero">
         <p class="eyebrow">Open-Source Model · 3-Day Governed Runs</p>
         <h1>The Harbour Gallery</h1>
-        <p>Command-line tooling does the heavy lifting on real estates, though it translates poorly in boardrooms. This open-source harbour model makes governed delivery visible: strict controls holding back entropy so something calm and orderly can emerge on top.</p>
+        <p>Command-line tooling does the heavy lifting on real estates, though it translates poorly in boardrooms. These harbours show the same discipline in a form anyone can watch: every model gets the same gates and the same spend cap.</p>
         <p>Every three days, two models start from the same mirrored stone quay under the same <a href="/works.html#pivotly">Pivotly</a> harness, deterministic gates, and token budget. The harness stays fixed while the LLM swaps. Drag either harbour below to orbit, replay the build, or load any run underneath straight into the live bench.</p>
       </section>
 
@@ -485,6 +487,16 @@
     const stageA = mountHarbour(canvasA, { side: 'left', theme: isDark ? 'dark' : 'light' });
     const stageB = mountHarbour(canvasB, { side: 'right', theme: isDark ? 'dark' : 'light' });
 
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    // Spend = every turn plus any supervisor reviews up to that turn
+    function sumSpend(vale, upTo) {
+      const idx = upTo == null ? vale.days.length - 1 : upTo;
+      const turns = (vale.days || []).slice(0, idx + 1).reduce((s, x) => s + (x.pipeline?.usd || 0), 0);
+      const sup = (vale.supervisorNotes || []).filter(n => n.turn <= idx).reduce((s, n) => s + (n.usd || 0), 0);
+      return turns + sup;
+    }
+
     function applyTheme(dark) {
       isDark = dark;
       localStorage.setItem('tb-theme', dark ? 'dark' : 'light');
@@ -523,8 +535,8 @@
       const bDays = activeRight.days.slice(0, idx + 1);
       const a = activeLeft.days[idx];
       const b = activeRight.days[idx];
-      const spendA = aDays.reduce((s, x) => s + x.pipeline.usd, 0);
-      const spendB = bDays.reduce((s, x) => s + x.pipeline.usd, 0);
+      const spendA = sumSpend(activeLeft, idx);
+      const spendB = sumSpend(activeRight, idx);
       const rpdA = activeLeft.jobParams?.runsPerDay || baseDrip?.meta?.runsPerDay || 4;
       const dayNum = idx === 0 ? 0 : Math.ceil(idx / rpdA);
       const lbl = a.turnLabel || `Run ${idx}`;
@@ -549,35 +561,47 @@
       document.getElementById('builtB').textContent = `${b.metrics.blockCount} blk · H${b.metrics.maxHeight}`;
 
       spendNote.textContent = `Combined spend: $${(spendA + spendB).toFixed(4)}`;
-      auditNote.innerHTML = `<strong>Sprint Audit:</strong> ${hNameA} (${a.metrics.blockCount} blk · ${a.pipeline.passRate}%) vs ${hNameB} (${b.metrics.blockCount} blk · ${b.pipeline.passRate}%) · 0 unverified merges`;
+      auditNote.innerHTML = `<strong>Sprint Audit:</strong> ${esc(hNameA)} (${a.metrics.blockCount} blk · ${a.pipeline.passRate}%) vs ${esc(hNameB)} (${b.metrics.blockCount} blk · ${b.pipeline.passRate}%) · 0 unverified merges`;
       if (receiptsDrawer.classList.contains('open')) renderReceipts();
     }
 
     function renderReceiptCol(vale) {
-      const hName = vale.harbourName || 'Harbour';
-      const mName = shortModel(vale);
+      const hName = esc(vale.harbourName || 'Harbour');
+      const mName = esc(shortModel(vale));
       const turns = (vale.days || []).slice(1);
       const hasLiveGen = turns.some(t => Boolean(t.pipeline?.generationId));
-      const provLabel = hasLiveGen ? 'OpenRouter live-api' : (vale.mode === 'live-api' ? 'Live API' : 'Local sim');
+      const heldCount = turns.filter(t => t.pipeline?.provenance === 'held').length;
+      const provLabel = (hasLiveGen ? 'OpenRouter live-api' : (vale.mode === 'live-api' ? 'Live API' : 'Local sim')) + (heldCount ? ` · ${heldCount} held` : '');
+      const notesByTurn = new Map((vale.supervisorNotes || []).map(n => [n.turn, n]));
       const rows = turns.map(t => {
         const p = t.pipeline || {};
-        const bounceCodes = (t.bounces || []).map(b => b.code);
-        const gateCell = bounceCodes.length
-          ? `<span class="rc-bounce">${bounceCodes.length} bounce</span><div class="rc-gen">${bounceCodes.join(', ')}</div>`
-          : `<span class="rc-ok">${p.ciStatus || 'ok'}</span>`;
-        const genLine = p.generationId ? `<div class="rc-gen">${p.generationId}</div>` : '';
-        const srcTag = p.costSource === 'openrouter-billed' ? 'billed' : (p.costSource === 'model-rate' ? 'rate' : 'est');
-        return `<tr>
-          <td>${t.turnLabel || `R${t.day}`}</td>
+        const prov = p.provenance;
+        const bounceCodes = (t.bounces || []).map(b => esc(b.code));
+        const gateCell = prov === 'held'
+          ? `<span class="rc-bounce">held</span><div class="rc-gen">API unavailable, no move made</div>`
+          : prov === 'capped'
+            ? `<span class="rc-ok">cap reached</span>`
+            : bounceCodes.length
+              ? `<span class="rc-bounce">${bounceCodes.length} bounce</span><div class="rc-gen">${bounceCodes.join(', ')}</div>`
+              : `<span class="rc-ok">${esc(p.ciStatus || 'ok')}</span>`;
+        const genLine = p.generationId ? `<div class="rc-gen">${esc(p.generationId)}</div>` : '';
+        const srcTag = p.costSource === 'openrouter-billed' ? 'billed' : (p.costSource === 'model-rate' ? 'rate' : (p.costSource ? 'est' : ''));
+        const main = `<tr>
+          <td>${esc(t.turnLabel || `R${t.day}`)}</td>
           <td>+${(t.added || []).length}</td>
           <td>${gateCell}</td>
           <td>$${(p.usd || 0).toFixed(5)} <span class="rc-gen">${srcTag}</span>${genLine}</td>
         </tr>`;
+        const sup = notesByTurn.get(t.day);
+        const supRow = sup
+          ? `<tr class="rc-sup"><td colspan="4"><span class="rc-ok">Supervisor</span> · Day ${esc(sup.day)} · ${esc(sup.verdict)} · ${esc(sup.score)}/10 · $${Number(sup.usd || 0).toFixed(5)}<div class="rc-gen">${esc(sup.steer)}</div></td></tr>`
+          : '';
+        return main + supRow;
       }).join('');
       return `<div class="receipt-col">
         <div class="receipt-col-head">
           <span><strong>${hName}</strong> · ${mName}</span>
-          <span>${provLabel} · $${(vale.totalUsd || 0).toFixed(4)} / $${(vale.budgetCapUsd || 0.02).toFixed(2)}</span>
+          <span>${provLabel} · $${sumSpend(vale).toFixed(4)} / $${(vale.budgetCapUsd || 0.02).toFixed(2)}</span>
         </div>
         <table class="receipt-table">
           <thead><tr><th>Turn</th><th>Blk</th><th>JankGate</th><th>Spend &amp; ID</th></tr></thead>
@@ -650,26 +674,27 @@
       const theme = isDark ? 'dark' : 'light';
       testGrid.innerHTML = galleryRuns.map((run, idx) => {
         const isLive = run.mode === 'live-api';
-        const badgeTxt = isLive ? 'Live API · Metered' : 'Scripted Simulation';
+        const held = run.heldTurns || 0;
+        const badgeTxt = isLive ? (held ? `Live API · ${held} held` : 'Live API · Metered') : 'Scripted Simulation';
         const runDays = run.jobParams?.days || 3;
         const runTurns = run.jobParams?.totalRuns || Math.max(1, (run.days?.length || 1) - 1);
         return `
           <article class="test-card">
             <div class="tc-top">
               <span class="tc-badge ${isLive ? 'live' : ''}">${badgeTxt}</span>
-              <span>${run.providerLabel}</span>
+              <span>${esc(run.providerLabel)}</span>
             </div>
             <div class="tc-title-row">
-              <h3>${run.harbourName}</h3>
-              <span>${run.modelName}</span>
+              <h3>${esc(run.harbourName)}</h3>
+              <span>${esc(run.modelName)}</span>
             </div>
             <div class="tc-stage">
-              <canvas class="tc-canvas" data-idx="${idx}" aria-label="${run.harbourName} preview by ${run.modelName}"></canvas>
+              <canvas class="tc-canvas" data-idx="${idx}" aria-label="${esc(run.harbourName)} preview by ${esc(run.modelName)}"></canvas>
             </div>
-            <p class="tc-note">${run.briefNote}</p>
+            <p class="tc-note">${esc(run.briefNote)}</p>
             <div class="tc-stats">
               <div><span>Gate Pass</span><strong class="good">${run.passRate}%</strong></div>
-              <div><span>${runDays}d Spend</span><strong>$${run.totalUsd.toFixed(4)}</strong></div>
+              <div><span>${runDays}d Spend</span><strong>$${sumSpend(run).toFixed(4)}</strong></div>
               <div><span>Built</span><strong>${run.finalMetrics.blockCount} blk · H${run.finalMetrics.maxHeight}</strong></div>
               <div><span>Bounces</span><strong>${run.totalBounces}</strong></div>
             </div>

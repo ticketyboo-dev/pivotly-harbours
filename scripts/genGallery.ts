@@ -6,6 +6,7 @@ import {
   archiveFinishedSprintToGallery,
   DEFAULT_ROSTER,
   MAX_TURNS,
+  RUNS_PER_DAY,
   type ExtendedDripStore,
   type GalleryStore,
 } from '../aws/runnerCore.js';
@@ -24,7 +25,7 @@ async function runPair(
       currentStore: store,
       currentGallery: null,
       secrets,
-      now: new Date(baseMs + t * 6 * 3600_000),
+      now: new Date(baseMs + t * (24 / RUNS_PER_DAY) * 3600_000),
       force: true,
       reset: t === 1,
       roster: pair,

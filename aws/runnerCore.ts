@@ -126,6 +126,7 @@ export interface ExtendedDripStore extends DripStore {
     sprintDays?: number;
     runsPerDay?: number;
     maxTurns?: number;
+    heldTurns?: number;
   };
   valeA: HarbourTimeline & { modelName?: string; providerLabel?: string };
   valeB: HarbourTimeline & { modelName?: string; providerLabel?: string };
@@ -155,6 +156,9 @@ export interface GalleryRunEntry {
   tunedCount: number;
   passRate: number;
   finalMetrics: DayMetrics;
+  /** Turns where the live API was unavailable and no move was made (never simulated) */
+  heldTurns?: number;
+  supervisorNotes?: SupervisorNote[];
   blocks: HarbourBlock[];
   days: DayRecord[];
 }
@@ -188,6 +192,13 @@ export function formatTurnLabel(turn: number, runsPerDay = RUNS_PER_DAY): string
   const dayNum = Math.ceil(turn / runsPerDay);
   const slot = ((turn - 1) % runsPerDay) + 1;
   return `Day ${dayNum} · R${slot}`;
+}
+
+export function sanitizeDiag(raw: unknown): string {
+  return String(raw ?? 'unknown')
+    .replace(/[^A-Za-z0-9 _:.,()\/-]/g, '')
+    .trim()
+    .slice(0, 80) || 'unknown';
 }
 
 export function sanitizeSupervisorSteer(raw: unknown): string {
@@ -414,7 +425,9 @@ async function callProviderJson(
 
   const rawCost = Number(resp.data?.usage?.cost);
   const billedUsd = Number.isFinite(rawCost) && rawCost >= 0 ? Number(rawCost.toFixed(6)) : undefined;
-  const generationId = typeof resp.data?.id === 'string' ? resp.data.id.slice(0, 80) : undefined;
+  const generationId = typeof resp.data?.id === 'string'
+    ? resp.data.id.replace(/[^A-Za-z0-9._-]/g, '').slice(0, 64) || undefined
+    : undefined;
 
   return {
     parsed,
@@ -514,7 +527,7 @@ async function runSingleValeTurn(
   grid: OrganicGrid,
   secrets: RunnerSecrets,
   fetchImpl: typeof fetch,
-): Promise<{ usedLive: boolean }> {
+): Promise<{ usedLive: boolean; held?: string }> {
   const map = indexBlocks(vale.blocks);
   const mat: Materials = { ...vale.days.at(-1)!.metrics.materials };
   const turnLabel = formatTurnLabel(turn);
@@ -534,12 +547,12 @@ async function runSingleValeTurn(
       pipeline: {
         runId: `run-${String(turn).padStart(3, '0')}`,
         gateContract: 'pivotly-jankgate-v1',
-        costSource: 'openrouter-billed',
+        provenance: 'capped',
         tokensIn: 0,
         tokensOut: 0,
         usd: 0,
-        proposed: 1,
-        accepted: 1,
+        proposed: 0,
+        accepted: 0,
         bounced: 0,
         tuned: false,
         passRate: vale.passRate,
@@ -589,7 +602,10 @@ async function runSingleValeTurn(
   let note = '';
   let usedLive = false;
   let generationId: string | undefined;
-  let costSource: 'openrouter-billed' | 'model-rate' | 'sim-estimate' = 'sim-estimate';
+  let costSource: 'openrouter-billed' | 'model-rate' | 'sim-estimate' | undefined;
+  let provenance: 'live' | 'held' | 'sim' = 'live';
+  let held: string | undefined;
+  const hasKey = Boolean(normalizeOpenRouterKey(secrets.openrouterApiKey));
 
   if (liveRes.parsed) {
     directives = sanitizeDirectives(liveRes.parsed.directives, grid.cells.length, profile.palette);
@@ -605,11 +621,19 @@ async function runSingleValeTurn(
     generationId = liveRes.generationId;
     note = `${profile.modelName} live`;
     usedLive = true;
+  } else if (hasKey) {
+    // Live runner with a key: never substitute simulated moves. Hold the turn and record why.
+    held = sanitizeDiag(liveRes.diag);
+    directives = [{ op: 'leave_alone' }];
+    note = `API unavailable, turn held (${held})`;
+    provenance = 'held';
   } else {
     const rnd = mulberry32(((seed + (vale.id === 'A' ? 0 : 7919)) ^ (turn * 2654435761)) >>> 0);
     const fb = deterministicFallbackTurn(profile, turn, grid, map, rnd);
     directives = fb.directives;
-    note = `${fb.note} (${liveRes.diag || 'no_resp'})`;
+    note = `${fb.note} (no API key)`;
+    costSource = 'sim-estimate';
+    provenance = 'sim';
   }
 
   const app = applyDirectives(grid, map, mat, directives, MOVES_PER_TURN);
@@ -618,8 +642,8 @@ async function runSingleValeTurn(
 
   const prevProp = vale.days.reduce((s, d) => s + d.pipeline.proposed, 0);
   const prevAcc = vale.days.reduce((s, d) => s + d.pipeline.accepted, 0);
-  const prop = Math.min(MOVES_PER_TURN, directives.length);
-  const acc = app.choseRestraint ? 1 : app.added.length;
+  const prop = held ? 0 : Math.min(MOVES_PER_TURN, directives.length);
+  const acc = held ? 0 : (app.choseRestraint ? 1 : app.added.length);
   const totalProp = prevProp + prop;
   const totalAcc = prevAcc + acc;
   const passRate = totalProp > 0 ? Math.round((totalAcc / totalProp) * 100) : 100;
@@ -644,6 +668,7 @@ async function runSingleValeTurn(
       gateContract: 'pivotly-jankgate-v1',
       generationId,
       costSource,
+      provenance,
       tokensIn,
       tokensOut,
       usd,
@@ -657,7 +682,7 @@ async function runSingleValeTurn(
     metrics,
   });
 
-  return { usedLive };
+  return { usedLive, held };
 }
 
 const VALID_VERDICTS = new Set(['balanced', 'flat_sprawl', 'monotone', 'cramped', 'stalled']);
@@ -715,6 +740,9 @@ async function runDailySupervisorReview(
   };
   if (!vale.supervisorNotes) vale.supervisorNotes = [];
   vale.supervisorNotes.push(note);
+  // Supervisor spend counts toward the harbour total and the spend ceiling
+  vale.totalUsd = Number((vale.totalUsd + usd).toFixed(6));
+  vale.totalTokens += res.tokensIn + res.tokensOut;
   return note;
 }
 
@@ -772,6 +800,8 @@ export function archiveFinishedSprintToGallery(
       tunedCount: vale.tunedCount,
       passRate: vale.passRate,
       finalMetrics,
+      heldTurns: vale.days.filter(d => d.pipeline.provenance === 'held').length,
+      supervisorNotes: vale.supervisorNotes || [],
       blocks: vale.blocks,
       days: vale.days,
     };
@@ -907,6 +937,8 @@ export async function charterNewSprint(
 
 export interface StepResult {
   actionTaken: 'stepped' | 'rotated_and_stepped' | 'reset_and_stepped' | 'skipped_min_interval';
+  /** Reasons for any turns held this tick because the live API was unavailable */
+  held: string[];
   store: ExtendedDripStore;
   gallery: GalleryStore | null;
   archivedSprint: ExtendedDripStore | null;
@@ -937,7 +969,7 @@ export async function advanceHarbourSprint(params: {
   if (store && !params.force && !params.reset && store.meta.updatedAt) {
     const elapsed = now.getTime() - new Date(store.meta.updatedAt).getTime();
     if (elapsed >= 0 && elapsed < minIntervalMs) {
-      return { actionTaken: 'skipped_min_interval', store, gallery: null, archivedSprint: null };
+      return { actionTaken: 'skipped_min_interval', store, gallery: null, archivedSprint: null, held: [] };
     }
   }
 
@@ -970,6 +1002,8 @@ export async function advanceHarbourSprint(params: {
     runSingleValeTurn(store.valeB, profB, nextTurn, store.meta.simSeed, grid, params.secrets, fetchImpl),
   ]);
 
+  const heldDiags = [resA.held, resB.held].filter((x): x is string => Boolean(x));
+  if (heldDiags.length > 0) store.meta.heldTurns = (store.meta.heldTurns || 0) + heldDiags.length;
   if (resA.usedLive || resB.usedLive) {
     store.meta.mode = 'live';
   }
@@ -992,5 +1026,6 @@ export async function advanceHarbourSprint(params: {
     store,
     gallery: archivedSprint ? gallery : null,
     archivedSprint,
+    held: heldDiags,
   };
 }

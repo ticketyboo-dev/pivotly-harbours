@@ -65,6 +65,8 @@ export interface PipelineTelemetry {
   /** OpenRouter generation ID when executed via live API */
   generationId?: string;
   /** Provenance of the USD cost figure */
+  /** Per-turn provenance: live API move, held (API unavailable, no move made), capped (spend ceiling), or sim (no key, local simulator) */
+  provenance?: 'live' | 'held' | 'capped' | 'sim';
   costSource?: 'openrouter-billed' | 'model-rate' | 'sim-estimate';
   tokensIn: number;
   tokensOut: number;
