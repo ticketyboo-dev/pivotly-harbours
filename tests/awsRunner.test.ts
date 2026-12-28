@@ -248,5 +248,36 @@ describe('AWS Harbour Runner Security & Lifecycle Bubble', () => {
     expect(rotated.store.meta.sprintIndex).toBe(1);
     expect(rotated.store.valeA.modelName).toBe('Qwen3-Coder');
     expect(rotated.store.valeB.modelName).toBe('Claude Haiku 5.5');
+    expect(rotated.gallery?.runs[0].modelVersion).toBe(1);
+    expect(rotated.gallery?.modelBriefs?.['google/gemini-3.5-flash-lite']?.lesson).toContain('waterfront lighthouse');
+
+    // When Gemini Flash cycles back on a fresh sprint with that gallery, it starts at v2 with carriedSteer injected!
+    let sawCarriedMemory = false;
+    const v2Fetch: typeof fetch = async (_input, init) => {
+      const body = JSON.parse(String(init?.body || '{}'));
+      const promptText = String(body?.messages?.[0]?.content || '');
+      if (promptText.includes('Semantic memory from your previous sprint (v1)') && promptText.includes('waterfront lighthouse')) {
+        sawCarriedMemory = true;
+      }
+      const isName = promptText.includes('coastal harbour village name');
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: isName ? '{"name":"Bramwick"}' : '{"directives":[{"op":"leave_alone"}]}' } }],
+          usage: { prompt_tokens: 500, completion_tokens: 80 },
+        }),
+        { status: 200 },
+      );
+    };
+    const nextCycle = await advanceHarbourSprint({
+      currentStore: null,
+      currentGallery: rotated.gallery,
+      secrets: { openrouterApiKey: 'k-or' },
+      now: new Date(baseMs + 25 * 4 * 3600_000),
+      fetchImpl: v2Fetch,
+    });
+    expect(nextCycle.store.valeA.modelVersion).toBe(2);
+    expect(nextCycle.store.valeA.parentRunId).toBe(rotated.gallery?.runs.find(r => r.modelId === 'google/gemini-3.5-flash-lite')?.id);
+    expect(nextCycle.store.valeA.carriedSteer).toContain('waterfront lighthouse');
+    expect(sawCarriedMemory).toBe(true);
   });
 });

@@ -29,7 +29,7 @@ export const RUNS_PER_DAY = 6; // Every 4 hours: 00:00, 04:00, 08:00, 12:00, 16:
 export const MAX_TURNS = SPRINT_DAYS * RUNS_PER_DAY; // 18 runs = 3.0 days
 export const MOVES_PER_TURN = 6;
 export const BUDGET_CAP_USD = 0.02;
-export const MAX_GALLERY_RUNS = 24;
+export const MAX_GALLERY_RUNS = 72; // ~3 months of 3-day sprints (2 harbours per sprint)
 export const LLM_TIMEOUT_MS = 20_000;
 export const MAX_RESPONSE_BYTES = 32_768;
 
@@ -132,11 +132,25 @@ export interface ExtendedDripStore extends DripStore {
   valeB: HarbourTimeline & { modelName?: string; providerLabel?: string };
 }
 
+export interface ModelSemanticBrief {
+  modelId: string;
+  modelName: string;
+  version: number;
+  lastRunId: string;
+  lastHarbourName: string;
+  lesson: string;
+  updatedAt: string;
+}
+
 export interface GalleryRunEntry {
   id: string;
   harbourName: string;
   modelName: string;
   modelId: string;
+  modelVersion?: number;
+  parentRunId?: string;
+  carriedSteer?: string;
+  closingLesson?: string;
   providerLabel: string;
   side: 'left' | 'right';
   mode: 'live-api' | 'local-sim';
@@ -174,6 +188,8 @@ export interface GalleryStore {
     maxOpsPerRun: number;
     budgetCapUsd: number;
   };
+  /** Latest distilled semantic brief per modelId, fed into that model's next sprint */
+  modelBriefs?: Record<string, ModelSemanticBrief>;
   runs: GalleryRunEntry[];
 }
 
@@ -573,6 +589,9 @@ async function runSingleValeTurn(
   const supervisorHint = latestSup
     ? `Daily supervisor review (Day ${latestSup.day}, verdict=${latestSup.verdict}, score=${latestSup.score}/10): ${latestSup.steer}`
     : '';
+  const carriedHint = vale.carriedSteer
+    ? `Semantic memory from your previous sprint (v${Math.max(1, (vale.modelVersion || 2) - 1)}): ${vale.carriedSteer}`
+    : '';
 
   const phaseBrief = turn <= RUNS_PER_DAY
     ? 'Phase 1 (Day 1 — Footprint): expand organic curved waterfront quays, workshops, and starter cottages around the bay.'
@@ -581,9 +600,10 @@ async function runSingleValeTurn(
       : 'Phase 3 (Day 3 — Skyline): crown the waterfront headland with a lighthouse (L3+ waterfront), build a focal inner spire (L4-L6 with >=3 adjacent quays), and refine the skyline.';
 
   const prompt = [
-    `You are managing the coastal harbour "${vale.harbourName}" under Pivotly governed controls (turn ${turn} of ${MAX_TURNS}, ${turnLabel}).`,
+    `You are managing the coastal harbour "${vale.harbourName}" (v${vale.modelVersion || 1}) under Pivotly governed controls (turn ${turn} of ${MAX_TURNS}, ${turnLabel}).`,
     phaseBrief,
     `Return strict JSON {"directives":[...]} with 4 to ${MOVES_PER_TURN} purposeful moves to grow an intricate, multi-tiered coastal harbour (or [{"op":"leave_alone"}] only if the town is genuinely complete).`,
+    carriedHint,
     bounceHint,
     supervisorHint,
     'Allowed ops:',
@@ -773,18 +793,48 @@ export function archiveFinishedSprintToGallery(
   };
 
   const sprintTag = store.meta.sprintId || `sprint-${store.meta.simSeed}`;
+  const modelBriefs: Record<string, ModelSemanticBrief> = { ...(base.modelBriefs || {}) };
+  const distillClosingLesson = (vale: ExtendedDripStore['valeA'], finalMetrics: DayMetrics): string => {
+    const lastSup = vale.supervisorNotes?.at(-1);
+    if (lastSup?.steer) {
+      return sanitizeSupervisorSteer(`${lastSup.verdict} (${lastSup.score}/10): ${lastSup.steer}`);
+    }
+    const openPlots = Math.max(0, finalMetrics.quayCount - finalMetrics.buildingCount);
+    if (openPlots > 4) return 'Build vertical cottages on open waterfront quays before adding more stone footprint.';
+    if (finalMetrics.lighthouseCount === 0) return 'Reserve a waterfront plot for an L3+ coastal lighthouse to anchor the skyline.';
+    return `Keep balanced multi-tiered growth (${finalMetrics.blockCount} blk, H${finalMetrics.maxHeight}, ${vale.passRate}% gate pass).`;
+  };
+
   const toEntry = (vale: ExtendedDripStore['valeA'], side: 'left' | 'right'): GalleryRunEntry => {
     const finalMetrics = vale.days.at(-1)!.metrics;
     const shortName = vale.modelName || vale.foreman.replace(/^Pivotly\s*\+\s*/i, '');
+    const prevForModel = base.runs.filter(r => r.modelId === vale.model);
+    const modelVersion = vale.modelVersion || (prevForModel.length + 1);
+    const parentRunId = vale.parentRunId || prevForModel[0]?.id;
+    const closingLesson = vale.closingLesson || distillClosingLesson(vale, finalMetrics);
+    const entryId = `${sprintTag}-${vale.id.toLowerCase()}-${vale.harbourName.toLowerCase().replace(/\s+/g, '-')}`;
+    modelBriefs[vale.model] = {
+      modelId: vale.model,
+      modelName: shortName,
+      version: modelVersion,
+      lastRunId: entryId,
+      lastHarbourName: vale.harbourName,
+      lesson: closingLesson,
+      updatedAt: new Date().toISOString(),
+    };
     return {
-      id: `${sprintTag}-${vale.id.toLowerCase()}-${vale.harbourName.toLowerCase().replace(/\s+/g, '-')}`,
+      id: entryId,
       harbourName: vale.harbourName,
       modelName: shortName,
       modelId: vale.model,
-      providerLabel: vale.providerLabel || (store.meta.mode === 'live' ? 'Live 7d Sprint' : 'Sim Harness'),
+      modelVersion,
+      parentRunId,
+      carriedSteer: vale.carriedSteer,
+      closingLesson,
+      providerLabel: vale.providerLabel || (store.meta.mode === 'live' ? 'Live 3d Sprint' : 'Sim Harness'),
       side,
       mode: store.meta.mode === 'live' ? 'live-api' : 'local-sim',
-      briefNote: `${vale.harbourName} built across ${vale.days.length - 1} governed runs (${finalMetrics.blockCount} blocks, H${finalMetrics.maxHeight}).`,
+      briefNote: `${vale.harbourName} (v${modelVersion}) built across ${vale.days.length - 1} governed runs (${finalMetrics.blockCount} blocks, H${finalMetrics.maxHeight}).`,
       jobParams: {
         days: store.meta.sprintDays || SPRINT_DAYS,
         runsPerDay: store.meta.runsPerDay || RUNS_PER_DAY,
@@ -815,6 +865,7 @@ export function archiveFinishedSprintToGallery(
   return {
     ...base,
     generatedAt: new Date().toISOString(),
+    modelBriefs,
     runs: [...prepended, ...base.runs].slice(0, MAX_GALLERY_RUNS),
   };
 }
@@ -826,6 +877,7 @@ export async function charterNewSprint(
   secrets: RunnerSecrets,
   roster: RosterModel[] = DEFAULT_ROSTER,
   fetchImpl: typeof fetch = fetch,
+  existingGallery: GalleryStore | null = null,
 ): Promise<ExtendedDripStore> {
   const grid = buildOrganicGrid(GRID_SEED);
   const starter = createStarterHarbour(grid);
@@ -842,6 +894,24 @@ export async function charterNewSprint(
 
   const nameA = await chooseHarbourName(profA, fbA, avoidNames, secrets, fetchImpl);
   const nameB = await chooseHarbourName(profB, fbB, [...avoidNames, nameA], secrets, fetchImpl);
+
+  const lineageFor = (prof: RosterModel) => {
+    const prevRuns = (existingGallery?.runs || []).filter(r => r.modelId === prof.modelId);
+    const brief = existingGallery?.modelBriefs?.[prof.modelId];
+    const maxPrevVersion = Math.max(
+      brief?.version || 0,
+      ...prevRuns.map(r => r.modelVersion || 1),
+      prevRuns.length,
+    );
+    const modelVersion = maxPrevVersion + 1;
+    const parentRunId = brief?.lastRunId || prevRuns[0]?.id;
+    const carriedSteer = sanitizeSupervisorSteer(
+      brief?.lesson || prevRuns[0]?.closingLesson || prevRuns[0]?.supervisorNotes?.at(-1)?.steer || '',
+    ) || undefined;
+    return { modelVersion, parentRunId, carriedSteer };
+  };
+  const linA = lineageFor(profA);
+  const linB = lineageFor(profB);
 
   const day0Pipe = () => ({
     runId: 'run-000',
@@ -882,6 +952,9 @@ export async function charterNewSprint(
       modelName: profA.modelName,
       providerLabel: profA.providerLabel,
       model: profA.modelId,
+      modelVersion: linA.modelVersion,
+      parentRunId: linA.parentRunId,
+      carriedSteer: linA.carriedSteer,
       style: profA.style,
       budgetCapUsd: BUDGET_CAP_USD,
       totalUsd: 0,
@@ -911,6 +984,9 @@ export async function charterNewSprint(
       modelName: profB.modelName,
       providerLabel: profB.providerLabel,
       model: profB.modelId,
+      modelVersion: linB.modelVersion,
+      parentRunId: linB.parentRunId,
+      carriedSteer: linB.carriedSteer,
       style: profB.style,
       budgetCapUsd: BUDGET_CAP_USD,
       totalUsd: 0,
@@ -977,10 +1053,10 @@ export async function advanceHarbourSprint(params: {
 
   if (!store || params.reset) {
     const nextIdx = params.reset ? (store?.meta.sprintIndex ?? 0) : 0;
-    store = await charterNewSprint(nextIdx, now, usedGalleryNames, params.secrets, roster, fetchImpl);
+    store = await charterNewSprint(nextIdx, now, usedGalleryNames, params.secrets, roster, fetchImpl, gallery);
     actionTaken = 'reset_and_stepped';
   } else if (store.valeA.days.length - 1 >= MAX_TURNS) {
-    // Previous 7-day sprint finished its 14 runs and displayed for a full window: archive & rotate!
+    // Previous 3-day sprint finished its 18 runs and displayed for a full window: archive & rotate!
     // Only archive genuine live runs (or if explicitly running live) so pre-launch placeholder doesn't duplicate
     if (store.meta.mode === 'live') {
       archivedSprint = JSON.parse(JSON.stringify(store)) as ExtendedDripStore;
@@ -988,7 +1064,7 @@ export async function advanceHarbourSprint(params: {
     }
     const nextIdx = (store.meta.sprintIndex ?? 0) + 1;
     const allUsed = [...usedGalleryNames, store.valeA.harbourName, store.valeB.harbourName];
-    store = await charterNewSprint(nextIdx, now, allUsed, params.secrets, roster, fetchImpl);
+    store = await charterNewSprint(nextIdx, now, allUsed, params.secrets, roster, fetchImpl, gallery);
     actionTaken = 'rotated_and_stepped';
   }
 

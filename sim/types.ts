@@ -133,6 +133,14 @@ export interface HarbourTimeline {
   days: DayRecord[];
   /** Quiet daily supervisor reviews (stored in JSON audit trail, kept off live UI until promoted) */
   supervisorNotes?: SupervisorNote[];
+  /** Cross-sprint semantic evolution: version counter for this model (v1, v2, v3...) */
+  modelVersion?: number;
+  /** Previous completed gallery run ID for this same model (for v1 -> v2 lineage arcs) */
+  parentRunId?: string;
+  /** Sanitized semantic lesson carried forward from the previous sprint of this model */
+  carriedSteer?: string;
+  /** Final semantic takeaway distilled at sprint close for the next version of this model */
+  closingLesson?: string;
 }
 
 export interface DripStore {
