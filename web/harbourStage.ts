@@ -140,7 +140,8 @@ function paint2DIsometricHarbour(
 
     if (b.level === 0) {
       const qh = scale * 0.34;
-      // Stone quay prism
+      const isGreen = b.kind === 'green';
+      // Stone quay prism (or coastal green park)
       ctx.fillStyle = shadeHex('#C9C0B0', 0.92);
       ctx.beginPath();
       ctx.moveTo(sx, baseY + isoY);
@@ -159,7 +160,7 @@ function paint2DIsometricHarbour(
       ctx.closePath();
       ctx.fill();
 
-      ctx.fillStyle = '#DDD5C7';
+      ctx.fillStyle = isGreen ? '#82A16B' : '#DDD5C7';
       ctx.beginPath();
       ctx.moveTo(sx, baseY - isoY);
       ctx.lineTo(sx + bw, baseY);
@@ -172,6 +173,13 @@ function paint2DIsometricHarbour(
       ctx.lineWidth = 0.8;
       ctx.stroke();
       ctx.globalAlpha = 1;
+      if (isGreen) {
+        ctx.fillStyle = '#5D8A55';
+        ctx.beginPath();
+        ctx.arc(sx - bw * 0.2, baseY - isoY * 0.25, Math.max(2, bw * 0.28), 0, Math.PI * 2);
+        ctx.arc(sx + bw * 0.22, baseY + isoY * 0.05, Math.max(1.8, bw * 0.22), 0, Math.PI * 2);
+        ctx.fill();
+      }
       continue;
     }
 
@@ -243,7 +251,7 @@ function create2DFallbackController(
   opts: MountHarbourOptions,
 ): HarbourController {
   let side = opts.side;
-  let theme: ThemeKey = opts.theme || 'light';
+  let theme: ThemeKey = opts.theme || 'dusk';
   let blocks: HarbourBlock[] = opts.initialBlocks || createStarterHarbour(grid);
 
   const paint = (wOverride?: number, hOverride?: number) => {
@@ -512,7 +520,7 @@ export function mountHarbour(canvas: HTMLCanvasElement, opts: MountHarbourOption
   scene.add(life.group);
 
   let currentBlocks: HarbourBlock[] = opts.initialBlocks || createStarterHarbour(grid);
-  let currentTheme: ThemeKey = opts.theme || 'light';
+  let currentTheme: ThemeKey = opts.theme || 'dusk';
   let deltaAnim = 1;
   let paused = false;
   let isPlaying = false;

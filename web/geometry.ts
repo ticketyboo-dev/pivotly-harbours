@@ -181,26 +181,42 @@ export function buildHarbourGeometry(
   const lighthouseBeacons: THREE.Vector3[] = [];
   const waterfrontEdges: [number, number][] = [];
 
-  // 1. Build organic stone quays, seawalls, coping lips, water stairs, iron railings & shoreline foam
+  // 1. Build organic stone quays, coastal green spaces, seawalls, coping lips, water stairs, iron railings & shoreline foam
   for (const blk of map.values()) {
     if (blk.level !== 0) continue;
     const cell = grid.cells[blk.cellId];
     const [p0, p1, p2, p3] = cellCorners(grid, cell, 0.0);
+    const isGreen = blk.kind === 'green';
     const hasTop = topLevelOf(map, cell.id) >= 1;
 
-    // Cobbled deck top (CCW order: p0, p3, p2, p1 for +Y normal)
-    pushQuad(
-      bCobble,
-      [p0[0], QUAY_Y, p0[1]],
-      [p3[0], QUAY_Y, p3[1]],
-      [p2[0], QUAY_Y, p2[1]],
-      [p1[0], QUAY_Y, p1[1]],
-      '#E2DACB',
-      1.1,
-    );
+    if (isGreen) {
+      // Coastal meadow / wooded green deck top (CCW order: p0, p3, p2, p1 for +Y normal)
+      const grassTone = hashInt(cell.id, 3, 41) < 0.5 ? '#84A36E' : '#789864';
+      pushQuad(
+        bFoliage,
+        [p0[0], QUAY_Y + 0.015, p0[1]],
+        [p3[0], QUAY_Y + 0.015, p3[1]],
+        [p2[0], QUAY_Y + 0.015, p2[1]],
+        [p1[0], QUAY_Y + 0.015, p1[1]],
+        grassTone,
+        1.0,
+      );
+      openWalkSpots.push([cell.center[0], QUAY_Y + 0.015, cell.center[1]]);
+    } else {
+      // Cobbled deck top (CCW order: p0, p3, p2, p1 for +Y normal)
+      pushQuad(
+        bCobble,
+        [p0[0], QUAY_Y, p0[1]],
+        [p3[0], QUAY_Y, p3[1]],
+        [p2[0], QUAY_Y, p2[1]],
+        [p1[0], QUAY_Y, p1[1]],
+        '#E2DACB',
+        1.1,
+      );
 
-    if (!hasTop) {
-      openWalkSpots.push([cell.center[0], QUAY_Y, cell.center[1]]);
+      if (!hasTop) {
+        openWalkSpots.push([cell.center[0], QUAY_Y, cell.center[1]]);
+      }
     }
 
     const pts = [p0, p1, p2, p3];
@@ -243,13 +259,13 @@ export function buildHarbourGeometry(
         '#DDD5C7',
       );
 
-      // Waterfront details on open quay edges: stone stairs down to water OR slender iron railings
-      if (!hasTop) {
+      // Waterfront details on open quay edges: stone stairs, fisherman + moored skiff, or iron railings
+      if (!hasTop && !isGreen) {
         const mx = (a[0] + bPt[0]) * 0.5;
         const mz = (a[1] + bPt[1]) * 0.5;
         const ang = Math.atan2(ez, ex);
         const roll = hashInt(cell.id, e, 17);
-        if (roll < 0.24 && elen > 1.1) {
+        if (roll < 0.22 && elen > 1.1) {
           // 3 crisp stone water stairs descending cleanly to the waterline
           for (let s = 0; s < 3; s++) {
             const sy = QUAY_Y - 0.11 * (s + 1);
@@ -258,6 +274,25 @@ export function buildHarbourGeometry(
           }
           // Wooden mooring bollard
           pushBox(bTrim, a[0] + ex * 0.22 - nx * 0.16, QUAY_Y + 0.14, a[1] + ez * 0.22 - nz * 0.16, 0.11, 0.24, 0.11, '#5D4538', ang);
+        } else if (roll < 0.42 && elen > 1.0) {
+          // Quay-edge fisherman (oilskin coat, knit cap, slender rod angled out over the water, woven basket)
+          const fx = mx - nx * 0.18;
+          const fz = mz - nz * 0.18;
+          pushBox(bTrim, fx, QUAY_Y + 0.14, fz, 0.13, 0.24, 0.13, '#D8A23E', ang); // yellow/ochre oilskin
+          pushBox(bTrim, fx, QUAY_Y + 0.30, fz, 0.09, 0.09, 0.09, '#E8C2A2', ang); // head
+          pushBox(bTrim, fx, QUAY_Y + 0.35, fz, 0.10, 0.05, 0.10, '#394B59', ang); // cap
+          // Slender fishing rod extending out over the water
+          pushBox(bTrim, fx + nx * 0.34, QUAY_Y + 0.28, fz + nz * 0.34, 0.025, 0.025, 0.68, '#6B4E38', ang);
+          // Woven catch basket beside fisherman
+          pushBox(bTrim, fx + (ex / elen) * 0.22, QUAY_Y + 0.08, fz + (ez / elen) * 0.22, 0.14, 0.14, 0.14, '#B98C5E', ang);
+          // Small moored timber skiff resting on the water just off the seawall
+          if (hashInt(cell.id, e, 73) < 0.65) {
+            const bx = mx + nx * 0.72;
+            const bz = mz + nz * 0.72;
+            pushBox(bTrim, bx, WATER_Y + 0.05, bz, 0.78, 0.11, 0.32, '#5F4332', ang);
+            pushBox(bTrim, bx, WATER_Y + 0.11, bz, 0.66, 0.03, 0.24, '#C8A170', ang);
+            pushBox(bTrim, bx, WATER_Y + 0.13, bz, 0.08, 0.03, 0.26, '#EFE9DC', ang);
+          }
         } else {
           // Slender dark iron waterfront railing
           const rx = mx - nx * 0.07;
@@ -276,24 +311,78 @@ export function buildHarbourGeometry(
       waterfrontSpots.push([cell.center[0], QUAY_Y, cell.center[1]]);
     }
 
-    // Open plaza charm: Nordic trees in stone planters, warm harbour lamps, or Banaclip cargo crates
+    // Coastal woodland / green pocket: cluster of Nordic trees + wooden bench (deterministic from cell.id)
+    if (isGreen) {
+      const [cx, cz] = cell.center;
+      const r = hashInt(cell.id, 0, 53);
+      const treeOffsets: [number, number, number][] = [
+        [-0.36, -0.22, 1.05],
+        [0.32, 0.24, 0.88],
+        [-0.12, 0.38, 0.72],
+      ];
+      for (let ti = 0; ti < treeOffsets.length; ti++) {
+        if (ti === 2 && r > 0.65) continue;
+        const [ox, oz, sc] = treeOffsets[ti];
+        const tx = cx + ox * Math.min(1, cell.radius * 0.65);
+        const tz = cz + oz * Math.min(1, cell.radius * 0.65);
+        const rot = hashInt(cell.id, ti, 11) * Math.PI;
+        // Trunk
+        pushBox(bTrim, tx, QUAY_Y + 0.34 * sc, tz, 0.11 * sc, 0.64 * sc, 0.11 * sc, '#684E3A', rot);
+        // Layered Nordic foliage canopy
+        const leafA = ti % 2 === 0 ? '#5D8A55' : '#6F9B60';
+        const leafB = ti % 2 === 0 ? '#79A56B' : '#8AB374';
+        pushBox(bFoliage, tx, QUAY_Y + 0.84 * sc, tz, 0.72 * sc, 0.54 * sc, 0.72 * sc, leafA, rot);
+        pushBox(bFoliage, tx + 0.08 * sc, QUAY_Y + 1.14 * sc, tz - 0.06 * sc, 0.46 * sc, 0.42 * sc, 0.46 * sc, leafB, rot + 0.7);
+      }
+      // Small timber park bench tucked among the trees
+      if (r < 0.6) {
+        pushBox(bTrim, cx + 0.18, QUAY_Y + 0.12, cz - 0.24, 0.42, 0.06, 0.16, '#8F6A49', r * 3.1);
+        pushBox(bTrim, cx + 0.18, QUAY_Y + 0.20, cz - 0.30, 0.42, 0.12, 0.04, '#8F6A49', r * 3.1);
+      }
+      continue;
+    }
+
+    // Open quay plaza charm: deterministic harbourside café, market stalls, trees, lamps, or cargo crates
     if (!hasTop) {
       const r = hashInt(cell.id, 0, 99);
       const [cx, cz] = cell.center;
-      if (r < 0.34) {
+      const nearBuilding = cell.neighbors.some(n => n >= 0 && topLevelOf(map, n) >= 1);
+      if (nearBuilding && r < 0.26) {
+        // Quayside Café: warm striped parasol umbrella + two tiny bistro tables
+        const ang = r * Math.PI * 4;
+        pushBox(bTrim, cx, QUAY_Y + 0.42, cz, 0.045, 0.82, 0.045, '#5D4538');
+        pushBox(bRoof, cx, QUAY_Y + 0.84, cz, 0.74, 0.11, 0.74, '#C8553D', ang);
+        pushBox(bTrim, cx, QUAY_Y + 0.86, cz, 0.36, 0.12, 0.75, '#FBF7EE', ang);
+        pushBox(bTrim, cx - 0.18, QUAY_Y + 0.18, cz + 0.16, 0.24, 0.04, 0.24, '#EFE9DC', ang);
+        pushBox(bTrim, cx - 0.18, QUAY_Y + 0.09, cz + 0.16, 0.05, 0.18, 0.05, '#424A52');
+        pushBox(bTrim, cx + 0.20, QUAY_Y + 0.18, cz - 0.14, 0.22, 0.04, 0.22, '#EFE9DC', ang);
+        pushBox(bTrim, cx + 0.20, QUAY_Y + 0.09, cz - 0.14, 0.05, 0.18, 0.05, '#424A52');
+      } else if (nearBuilding && r < 0.46) {
+        // Harbour Market Stall: timber frame, striped canvas awning, crates of produce
+        const ang = hashInt(cell.id, 2, 19) * Math.PI;
+        pushBox(bTrim, cx, QUAY_Y + 0.18, cz, 0.68, 0.34, 0.36, '#B48658', ang);
+        pushBox(bTrim, cx - 0.28, QUAY_Y + 0.46, cz, 0.04, 0.56, 0.04, '#5D4538', ang);
+        pushBox(bTrim, cx + 0.28, QUAY_Y + 0.46, cz, 0.04, 0.56, 0.04, '#5D4538', ang);
+        const awningCol = r < 0.36 ? '#46615D' : '#C84B2B';
+        pushBox(bRoof, cx, QUAY_Y + 0.74, cz, 0.78, 0.09, 0.48, awningCol, ang);
+        pushBox(bTrim, cx, QUAY_Y + 0.75, cz, 0.32, 0.10, 0.49, '#FBF7EE', ang);
+        // Tiny produce / fish crates on the stall counter
+        pushBox(bFoliage, cx - 0.14, QUAY_Y + 0.38, cz, 0.18, 0.08, 0.18, '#7CA568', ang);
+        pushBox(bRoof, cx + 0.14, QUAY_Y + 0.38, cz, 0.18, 0.08, 0.18, '#E4A84B', ang);
+      } else if (r < 0.64) {
         // Stone planter + warm Nordic olive/birch tree
         pushBox(bSeawall, cx, QUAY_Y + 0.12, cz, 0.52, 0.22, 0.52, '#CFC8BA', r * 3);
         pushBox(bTrim, cx, QUAY_Y + 0.45, cz, 0.11, 0.55, 0.11, '#6C513D', r * 3);
         // Faceted layered foliage crown
         pushBox(bFoliage, cx, QUAY_Y + 0.92, cz, 0.72, 0.56, 0.72, '#6E9A62', r * 2.1);
         pushBox(bFoliage, cx + 0.12, QUAY_Y + 1.18, cz - 0.08, 0.48, 0.42, 0.48, '#87B073', r * 4.2);
-      } else if (r < 0.54) {
+      } else if (r < 0.80) {
         // Warm harbour lamp post (lantern glows at Dusk & Night!)
         pushBox(bTrim, cx + 0.18, QUAY_Y + 0.48, cz + 0.14, 0.06, 0.96, 0.06, '#3C434A');
         pushBox(bWin, cx + 0.18, QUAY_Y + 1.02, cz + 0.14, 0.18, 0.20, 0.18, '#FFE3A8');
         pushBox(bTrim, cx + 0.18, QUAY_Y + 1.14, cz + 0.14, 0.24, 0.05, 0.24, '#3C434A');
-      } else if (r < 0.68) {
-        // Banaclip wooden cargo crates waiting for the trade skiff
+      } else if (r < 0.90) {
+        // Wooden cargo crates waiting for the trade skiff
         pushBox(bTrim, cx - 0.15, QUAY_Y + 0.13, cz + 0.1, 0.28, 0.24, 0.24, '#B98C5E', 0.3);
         pushBox(bTrim, cx + 0.14, QUAY_Y + 0.11, cz - 0.08, 0.22, 0.20, 0.22, '#C89B6C', 1.1);
       }
@@ -344,10 +433,49 @@ export function buildHarbourGeometry(
     }
   }
 
-  // 2. Build organic curved multi-story townhouses, cut-out recessed windows, awnings, roofs & lighthouses
+  // 2. Build organic curved multi-story townhouses, waterway bridges, cut-out recessed windows, awnings, roofs & lighthouses
   for (const blk of map.values()) {
     if (blk.level < 1) continue;
     const cell = grid.cells[blk.cellId];
+
+    // Special case: Water-spanning arched footbridge (arcade at level 1 over an open 1-cell waterway)
+    if (blk.kind === 'arcade' && blk.level === 1 && !map.has(blockKey(cell.id, 0))) {
+      const [b0, b1, b2, b3] = cellCorners(grid, cell, 0.06);
+      const deckY = QUAY_Y + 0.16;
+      const underY = QUAY_Y - 0.02;
+      // Cobbled bridge deck top + stone arch underside
+      pushQuad(bCobble, [b0[0], deckY, b0[1]], [b3[0], deckY, b3[1]], [b2[0], deckY, b2[1]], [b1[0], deckY, b1[1]], '#DCD4C6', 1.0);
+      pushQuad(bSeawall, [b0[0], underY, b0[1]], [b1[0], underY, b1[1]], [b2[0], underY, b2[1]], [b3[0], underY, b3[1]], '#B4ACA0');
+      const bPts = [b0, b1, b2, b3];
+      for (let e = 0; e < 4; e++) {
+        const a = bPts[e];
+        const bPt = bPts[(e + 1) % 4];
+        const ex = bPt[0] - a[0];
+        const ez = bPt[1] - a[1];
+        const elen = Math.hypot(ex, ez) || 1;
+        const ang = Math.atan2(ez, ex);
+        // Stone fascia beam along bridge edge
+        pushQuad(bSeawall, [bPt[0], underY, bPt[1]], [a[0], underY, a[1]], [a[0], deckY, a[1]], [bPt[0], deckY, bPt[1]], '#C7C0B3');
+        // Corner stone bridge piers descending into the canal
+        pushBox(bSeawall, a[0], (underY - 0.85) * 0.5, a[1], 0.18, underY + 0.85, 0.18, '#B8B0A3');
+        // Iron balustrade & warm bridge lantern on water-facing edges (not touching ground)
+        const nb = cell.neighbors[e];
+        const touchesLand = nb >= 0 && map.has(blockKey(nb, 0));
+        if (!touchesLand) {
+          const mx = (a[0] + bPt[0]) * 0.5;
+          const mz = (a[1] + bPt[1]) * 0.5;
+          pushBox(bTrim, mx, deckY + 0.26, mz, elen * 0.88, 0.04, 0.04, '#424A52', ang);
+          for (const f of [0.2, 0.5, 0.8]) {
+            pushBox(bTrim, a[0] + ex * f, deckY + 0.13, a[1] + ez * f, 0.04, 0.26, 0.04, '#424A52', ang);
+          }
+          // Glowing bridge lantern at midpoint
+          pushBox(bWin, mx, deckY + 0.38, mz, 0.13, 0.15, 0.13, '#FFE3A8');
+          pushBox(bTrim, mx, deckY + 0.47, mz, 0.17, 0.04, 0.17, '#3C434A');
+        }
+      }
+      openWalkSpots.push([cell.center[0], deckY, cell.center[1]]);
+      continue;
+    }
     const swatch = SWATCH_BY_WALL[blk.color.toLowerCase()] || SWATCH_BY_WALL['#f4efe4'];
     const isTop = !map.has(blockKey(cell.id, blk.level + 1));
 

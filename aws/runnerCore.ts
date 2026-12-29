@@ -10,6 +10,12 @@ import {
 } from '../sim/economy.js';
 import { buildOrganicGrid } from '../sim/organicGrid.js';
 import { SCANDI_PALETTE } from '../sim/palette.js';
+import {
+  OPEN_QUAY_SOFT_CAP,
+  PHASE_BRIEFS,
+  SUPERVISOR_RUBRIC,
+  distillFallbackLesson,
+} from '../sim/supervisorConfig.js';
 import { mulberry32 } from '../sim/prng.js';
 import type {
   DayMetrics,
@@ -291,6 +297,11 @@ export function sanitizeDirectives(
       continue;
     }
 
+    if (op === 'place_green') {
+      out.push({ op: 'place_green', cellId });
+      continue;
+    }
+
     const rawHex = typeof rec.color === 'string' ? rec.color.trim().toUpperCase() : '';
     const color = ALLOWED_HEXES.has(rawHex) ? rawHex : safeDefaultHex;
 
@@ -500,9 +511,13 @@ function deterministicFallbackTurn(
   while (directives.length < MOVES_PER_TURN) {
     const r = rnd();
     if (profile.style === 'sanctuary') {
-      if (cands.quays.length && (r < 0.48 || cands.openPlots.length < 3)) {
-        directives.push({ op: 'place_quay', cellId: pick(byDist(cands.quays, false).slice(0, 5)) });
-      } else if (cands.openPlots.length && r < 0.82) {
+      if (cands.greens.length && r < 0.16) {
+        directives.push({ op: 'place_green', cellId: pick(byDist(cands.greens, true).slice(0, 6)) });
+      } else if (cands.quays.length && (r < 0.50 || cands.openPlots.length < 3)) {
+        directives.push({ op: 'place_quay', cellId: pick(byDist(cands.quays, false).slice(0, 6)) });
+      } else if (cands.arcades.length && r < 0.62) {
+        directives.push({ op: 'place_arcade', cellId: pick(cands.arcades), color: pickCol() });
+      } else if (cands.openPlots.length && r < 0.85) {
         directives.push({ op: 'place_house', cellId: pick(cands.openPlots), color: pickCol(), kind: rnd() < 0.3 ? 'workshop' : 'house' });
       } else if (cands.lighthouses.length && !hasLighthouse(map)) {
         directives.push({ op: 'place_house', cellId: pick(cands.lighthouses), color: '#F4EFE4', kind: 'lighthouse' });
@@ -513,14 +528,16 @@ function deterministicFallbackTurn(
     } else {
       if (cands.lighthouses.length && !hasLighthouse(map) && turn >= 6) {
         directives.push({ op: 'place_house', cellId: pick(cands.lighthouses), color: pickCol(), kind: 'lighthouse' });
-      } else if (cands.arcades.length && r < 0.26) {
+      } else if (cands.greens.length && r < 0.14) {
+        directives.push({ op: 'place_green', cellId: pick(byDist(cands.greens, true).slice(0, 6)) });
+      } else if (cands.arcades.length && r < 0.30) {
         directives.push({ op: 'place_arcade', cellId: pick(cands.arcades), color: pickCol() });
       } else if (cands.stackable.length && r < 0.66) {
         directives.push({ op: 'place_house', cellId: pick(byDist(cands.stackable, false).slice(0, 5)), color: pickCol(), kind: 'house' });
       } else if (cands.openPlots.length && r < 0.86) {
         directives.push({ op: 'place_house', cellId: pick(cands.openPlots), color: pickCol(), kind: rnd() < 0.28 ? 'workshop' : 'house' });
       } else if (cands.quays.length) {
-        directives.push({ op: 'place_quay', cellId: pick(byDist(cands.quays, false).slice(0, 5)) });
+        directives.push({ op: 'place_quay', cellId: pick(byDist(cands.quays, false).slice(0, 6)) });
       } else break;
     }
   }
@@ -594,24 +611,25 @@ async function runSingleValeTurn(
     : '';
 
   const phaseBrief = turn <= RUNS_PER_DAY
-    ? 'Phase 1 (Day 1 — Footprint): expand organic curved waterfront quays, workshops, and starter cottages around the bay.'
+    ? PHASE_BRIEFS.day1
     : turn <= RUNS_PER_DAY * 2
-      ? 'Phase 2 (Day 2 — Character): build stepped vertical townhouses (L2-L4), level-2 sky-bridge arcades over lanes, and varied coastal plaster tones.'
-      : 'Phase 3 (Day 3 — Skyline): crown the waterfront headland with a lighthouse (L3+ waterfront), build a focal inner spire (L4-L6 with >=3 adjacent quays), and refine the skyline.';
+      ? PHASE_BRIEFS.day2
+      : PHASE_BRIEFS.day3;
 
   const prompt = [
     `You are managing the coastal harbour "${vale.harbourName}" (v${vale.modelVersion || 1}) under Pivotly governed controls (turn ${turn} of ${MAX_TURNS}, ${turnLabel}).`,
     phaseBrief,
-    `Return strict JSON {"directives":[...]} with 4 to ${MOVES_PER_TURN} purposeful moves to grow an intricate, multi-tiered coastal harbour (or [{"op":"leave_alone"}] only if the town is genuinely complete).`,
+    `Return strict JSON {"directives":[...]} with 4 to ${MOVES_PER_TURN} purposeful moves to grow an intricate, breathable coastal harbour (or [{"op":"leave_alone"}] only if the town is genuinely complete).`,
     carriedHint,
     bounceHint,
     supervisorHint,
     'Allowed ops:',
-    `- {"op":"place_quay","cellId":<int>} from connected candidates (blocked if >=5 open quays unbuilt): ${JSON.stringify(cands.quays.slice(0, 14))}`,
+    `- {"op":"place_quay","cellId":<int>} stone quay/pier/plaza from connected candidates (blocked if >=${OPEN_QUAY_SOFT_CAP} open quays unbuilt): ${JSON.stringify(cands.quays.slice(0, 14))}`,
+    `- {"op":"place_green","cellId":<int>} coastal park/wooded tree space (cannot be built over; adds breathing room): ${JSON.stringify(cands.greens.slice(0, 12))}`,
     `- {"op":"place_house","cellId":<int>,"color":<hex>,"kind":"house"|"workshop"|"lighthouse"} from openPlots: ${JSON.stringify(cands.openPlots.slice(0, 12))}, stackable: ${JSON.stringify(cands.stackable.slice(0, 12))}, waterfront lighthouses: ${JSON.stringify(cands.lighthouses.slice(0, 8))}`,
-    `- {"op":"place_arcade","cellId":<int>,"color":<hex>} from: ${JSON.stringify(cands.arcades.slice(0, 8))}`,
+    `- {"op":"place_arcade","cellId":<int>,"color":<hex>} arched bridge spanning a 1-cell inner waterway OR skyway over an open lane: ${JSON.stringify(cands.arcades.slice(0, 10))}`,
     `Allowed wall hexes: ${JSON.stringify(profile.palette)} (full palette: ${SCANDI_PALETTE.map(s => s.wall).join(', ')})`,
-    `Current blocks=${map.size}, openPlots=${cands.openPlots.length}. Materials are ample; only real API spend ($${vale.budgetCapUsd.toFixed(2)} cap) and JankGate structural laws constrain you.`,
+    `Current blocks=${map.size}, openPlots=${cands.openPlots.length}. Leave open waterfront quays and green pockets where they improve harbour character; only real API spend ($${vale.budgetCapUsd.toFixed(2)} cap) and JankGate structural laws constrain you.`,
   ].filter(Boolean).join('\n');
 
   const liveRes = await callProviderJson(profile, prompt, 900, 0.7, secrets, fetchImpl);
@@ -730,9 +748,9 @@ async function runDailySupervisorReview(
 
   const prompt = [
     `You are the daily architectural supervisor reviewing "${vale.harbourName}" (built by ${vale.modelName || vale.model}) at the end of Day ${dayNum} of ${SPRINT_DAYS}.`,
-    `Metrics: blocks=${latestMetrics.blockCount}, quays=${latestMetrics.quayCount}, developedPlots=${latestMetrics.buildingCount}, openPlots=${openPlots}, workshops=${latestMetrics.workshopCount}, lighthouses=${latestMetrics.lighthouseCount}, maxHeight=L${latestMetrics.maxHeight}, wallColorsUsed=${uniqueColors}, gatePassRate=${vale.passRate}%.`,
+    `Metrics: blocks=${latestMetrics.blockCount}, quays=${latestMetrics.quayCount}, greens=${latestMetrics.greenCount ?? 0}, bridges=${latestMetrics.bridgeCount ?? 0}, developedPlots=${latestMetrics.buildingCount}, openPlots=${openPlots}, workshops=${latestMetrics.workshopCount}, lighthouses=${latestMetrics.lighthouseCount}, maxHeight=L${latestMetrics.maxHeight}, wallColorsUsed=${uniqueColors}, gatePassRate=${vale.passRate}%.`,
     `Recent gate bounces (last 24h): ${recentBounces.length ? recentBounces.join(', ') : 'none'}.`,
-    'Evaluate architectural balance (avoid flat empty quay sprawl, monotone single-colour blocks, or cramped towers without waterfront charm).',
+    SUPERVISOR_RUBRIC,
     'Return strict JSON: {"verdict":"balanced"|"flat_sprawl"|"monotone"|"cramped"|"stalled","score":<int 1-10>,"steer":"<one concrete architectural instruction <= 150 chars for the next 24h>"}',
   ].join('\n');
 
@@ -799,10 +817,7 @@ export function archiveFinishedSprintToGallery(
     if (lastSup?.steer) {
       return sanitizeSupervisorSteer(`${lastSup.verdict} (${lastSup.score}/10): ${lastSup.steer}`);
     }
-    const openPlots = Math.max(0, finalMetrics.quayCount - finalMetrics.buildingCount);
-    if (openPlots > 4) return 'Build vertical cottages on open waterfront quays before adding more stone footprint.';
-    if (finalMetrics.lighthouseCount === 0) return 'Reserve a waterfront plot for an L3+ coastal lighthouse to anchor the skyline.';
-    return `Keep balanced multi-tiered growth (${finalMetrics.blockCount} blk, H${finalMetrics.maxHeight}, ${vale.passRate}% gate pass).`;
+    return distillFallbackLesson(finalMetrics, vale.passRate);
   };
 
   const toEntry = (vale: ExtendedDripStore['valeA'], side: 'left' | 'right'): GalleryRunEntry => {

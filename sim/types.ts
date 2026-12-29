@@ -19,7 +19,7 @@ export interface OrganicGrid {
   centerCellId: number;
 }
 
-export type BlockKind = 'quay' | 'house' | 'workshop' | 'lighthouse' | 'arcade';
+export type BlockKind = 'quay' | 'green' | 'house' | 'workshop' | 'lighthouse' | 'arcade';
 
 export interface HarbourBlock {
   cellId: number;
@@ -37,6 +37,7 @@ export interface Materials {
 
 export type Directive =
   | { op: 'place_quay'; cellId: number }
+  | { op: 'place_green'; cellId: number }
   | { op: 'place_house'; cellId: number; color: string; kind?: 'house' | 'workshop' | 'lighthouse' }
   | { op: 'place_arcade'; cellId: number; color: string }
   | { op: 'leave_alone' };
@@ -84,6 +85,8 @@ export interface PipelineTelemetry {
 export interface DayMetrics {
   blockCount: number;
   quayCount: number;
+  greenCount?: number;
+  bridgeCount?: number;
   structureCount: number;
   buildingCount: number;
   workshopCount: number;
