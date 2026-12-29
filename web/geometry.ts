@@ -115,6 +115,263 @@ function pushBox(
   pushQuad(b, pt(-hx, -hy, -hz), pt(-hx, -hy, hz), pt(-hx, hy, hz), pt(-hx, hy, -hz), hex, 1, 0.92);
 }
 
+function pushFacetedCrown(
+  b: MeshBucket,
+  cx: number,
+  cy: number,
+  cz: number,
+  rx: number,
+  ry: number,
+  rz: number,
+  hex: string,
+  rotY = 0,
+) {
+  // Lightweight 24-tri faceted low-poly canopy (crisp storybook silhouette, same merged Foliage bucket)
+  const sides = 6;
+  const top: [number, number, number] = [cx, cy + ry, cz];
+  const bot: [number, number, number] = [cx, cy - ry * 0.65, cz];
+  const upper: [number, number, number][] = [];
+  const lower: [number, number, number][] = [];
+  for (let i = 0; i < sides; i++) {
+    const a1 = rotY + (i / sides) * Math.PI * 2;
+    const a2 = rotY + ((i + 0.5) / sides) * Math.PI * 2;
+    upper.push([cx + Math.cos(a1) * rx * 0.88, cy + ry * 0.34, cz + Math.sin(a1) * rz * 0.88]);
+    lower.push([cx + Math.cos(a2) * rx, cy - ry * 0.16, cz + Math.sin(a2) * rz]);
+  }
+  for (let i = 0; i < sides; i++) {
+    const ni = (i + 1) % sides;
+    const sh = 0.90 + (i % 3) * 0.06;
+    pushTri(b, upper[ni], upper[i], top, hex, sh * 1.06);
+    pushTri(b, lower[i], upper[i], upper[ni], hex, sh * 0.98);
+    pushTri(b, lower[ni], lower[i], upper[ni], hex, sh * 0.92);
+    pushTri(b, lower[i], lower[ni], bot, hex, sh * 0.78);
+  }
+}
+
+/**
+ * Renders a graceful 6-segment curved parabolic stone arch bridge (either a canal footbridge
+ * at L1 or a slender skybridge connecting flanking towers at L2-L4).
+ */
+function pushArchedBridge(
+  bPlaster: MeshBucket,
+  bCobble: MeshBucket,
+  bSeawall: MeshBucket,
+  bTrim: MeshBucket,
+  bWin: MeshBucket,
+  bRoof: MeshBucket,
+  bFoliage: MeshBucket,
+  startPt: Vec2,
+  endPt: Vec2,
+  baseY: number,
+  halfWidth: number,
+  archRise: number,
+  deckThickness: number,
+  wallHex: string,
+  roofHex: string,
+  isSkybridge: boolean,
+  isCoveredGallery: boolean,
+) {
+  const rawDx = endPt[0] - startPt[0];
+  const rawDz = endPt[1] - startPt[1];
+  const rawLen = Math.hypot(rawDx, rawDz) || 1;
+  const tx = rawDx / rawLen;
+  const tz = rawDz / rawLen;
+  const px = -tz;
+  const pz = tx;
+
+  // Embed bridge ends solidly into flanking tower walls or stone quays so angled cells have zero gaps
+  const embed = isSkybridge ? Math.min(0.36, rawLen * 0.22) : Math.min(0.14, rawLen * 0.08);
+  const sX = startPt[0] - tx * embed;
+  const sZ = startPt[1] - tz * embed;
+  const eX = endPt[0] + tx * embed;
+  const eZ = endPt[1] + tz * embed;
+  const dx = eX - sX;
+  const dz = eZ - sZ;
+  const spanLen = Math.hypot(dx, dz) || 1;
+  const segAngle = Math.atan2(dz, dx);
+  const segs = 8;
+
+  const ptAt = (u: number, side: number, y: number): [number, number, number] => [
+    sX + dx * u + px * (halfWidth * side),
+    y,
+    sZ + dz * u + pz * (halfWidth * side),
+  ];
+
+  const deckY = (u: number) =>
+    isSkybridge ? baseY + 0.10 : baseY + Math.sin(u * Math.PI) * archRise;
+  const archY = (u: number) => {
+    if (isSkybridge) {
+      // Airy, high-crowned arch: wafer-slim at the center crown, graceful deep spring at tower walls
+      const crown = baseY + 0.03;
+      const spring = baseY - 0.46;
+      return spring + Math.sin(u * Math.PI) * (crown - spring);
+    }
+    const crown = baseY + archRise - deckThickness;
+    const spring = baseY - 0.44;
+    return spring + Math.sin(u * Math.PI) * (crown - spring);
+  };
+
+  for (let i = 0; i < segs; i++) {
+    const u0 = i / segs;
+    const u1 = (i + 1) / segs;
+    const yTop0 = deckY(u0), yTop1 = deckY(u1);
+    const yBot0 = archY(u0), yBot1 = archY(u1);
+
+    // Bridge walkway deck top (+Y normal)
+    pushQuad(
+      bCobble,
+      ptAt(u0, -1, yTop0),
+      ptAt(u0, 1, yTop0),
+      ptAt(u1, 1, yTop1),
+      ptAt(u1, -1, yTop1),
+      isSkybridge ? '#D5CCBE' : '#E2DACB',
+      0.6,
+    );
+
+    // Curved stone arch underside soffit (-Y normal)
+    pushQuad(
+      bSeawall,
+      ptAt(u0, 1, yBot0),
+      ptAt(u0, -1, yBot0),
+      ptAt(u1, -1, yBot1),
+      ptAt(u1, 1, yBot1),
+      '#ACA496',
+      0.5,
+      0.86,
+    );
+
+    // Left & right curved masonry spandrel walls (warm brick/plaster on skybridges, ashlar stone on canal bridges)
+    const spandrelBucket = isSkybridge ? bPlaster : bSeawall;
+    const spandrelCol = isSkybridge ? wallHex : '#CCC4B6';
+    pushQuad(
+      spandrelBucket,
+      ptAt(u0, -1, yBot0),
+      ptAt(u1, -1, yBot1),
+      ptAt(u1, -1, yTop1),
+      ptAt(u0, -1, yTop0),
+      spandrelCol,
+      0.6,
+      0.98,
+    );
+    pushQuad(
+      spandrelBucket,
+      ptAt(u1, 1, yBot1),
+      ptAt(u0, 1, yBot0),
+      ptAt(u0, 1, yTop0),
+      ptAt(u1, 1, yTop1),
+      spandrelCol,
+      0.6,
+      0.92,
+    );
+
+    // Pale stone arch trim band (voussoir ring) hugging the underside curve on both sides
+    const archBandH = 0.055;
+    pushQuad(
+      bTrim,
+      ptAt(u0, -1.03, yBot0),
+      ptAt(u1, -1.03, yBot1),
+      ptAt(u1, -1.03, Math.min(yTop1, yBot1 + archBandH)),
+      ptAt(u0, -1.03, Math.min(yTop0, yBot0 + archBandH)),
+      '#F2ECE0',
+    );
+    pushQuad(
+      bTrim,
+      ptAt(u1, 1.03, yBot1),
+      ptAt(u0, 1.03, yBot0),
+      ptAt(u0, 1.03, Math.min(yTop0, yBot0 + archBandH)),
+      ptAt(u1, 1.03, Math.min(yTop1, yBot1 + archBandH)),
+      '#E8E0D2',
+    );
+
+    if (!isSkybridge) {
+      const rH = 0.25;
+      const uMid = (u0 + u1) * 0.5;
+      const yMid = (yTop0 + yTop1) * 0.5;
+      const segDist = spanLen / segs;
+      for (const side of [-0.94, 0.94]) {
+        const mp = ptAt(uMid, side, yMid + rH);
+        pushBox(bTrim, mp[0], mp[1], mp[2], segDist * 1.06, 0.036, 0.036, '#3D454D', segAngle);
+        const pp = ptAt(u0, side, yTop0 + rH * 0.5);
+        pushBox(bTrim, pp[0], pp[1], pp[2], 0.036, rH, 0.036, '#3D454D', segAngle);
+      }
+    }
+  }
+
+  if (isSkybridge) {
+    const midX = (sX + eX) * 0.5;
+    const midZ = (sZ + eZ) * 0.5;
+    const deckTop = baseY + 0.10;
+
+    if (isCoveredGallery) {
+      // DELICATE SLIM COVERED LOGGIA SKYBRIDGE: light cream/stone plaster, 4 colonnade bays, low pitched tile roof
+      const wallH = 0.44;
+      const wallTop = deckTop + wallH;
+      const galleryWallHex = '#EAE2D3';
+      // Slim enclosed gallery body
+      pushBox(bPlaster, midX, deckTop + wallH * 0.5, midZ, spanLen, wallH, halfWidth * 2, galleryWallHex, segAngle);
+      // Fine pale cornice band under eaves
+      pushBox(bTrim, midX, wallTop - 0.02, midZ, spanLen + 0.03, 0.04, halfWidth * 2.12, '#FBF8F2', segAngle);
+      // 4 delicate colonnade window bays with slim cream arches & tiny sills along both sides
+      for (const wf of [0.24, 0.41, 0.59, 0.76]) {
+        const wx = sX + dx * wf;
+        const wz = sZ + dz * wf;
+        const wy = deckTop + wallH * 0.50;
+        for (const side of [-1, 1]) {
+          const sx = wx + px * (halfWidth * side * 1.01);
+          const sz = wz + pz * (halfWidth * side * 1.01);
+          // Slim pale frame + recessed dark/warm loggia opening + tiny warm sill
+          pushBox(bTrim, sx, wy, sz, 0.22, 0.28, 0.045, '#FBF8F2', segAngle);
+          pushBox(bWin, sx + px * (side * 0.012), wy - 0.01, sz + pz * (side * 0.012), 0.15, 0.21, 0.038, '#FFE3A8', segAngle);
+          pushBox(bTrim, sx + px * (side * 0.028), wy - 0.145, sz + pz * (side * 0.028), 0.24, 0.035, 0.06, '#D9A85B', segAngle);
+        }
+      }
+      // Low, crisp pitched terracotta tiled roof + slim ridge cap
+      const roofOver = halfWidth * 1.26;
+      const ridgeH = 0.22;
+      const rPt = (u: number, side: number, y: number): [number, number, number] => [
+        sX + dx * u + px * (roofOver * side),
+        y,
+        sZ + dz * u + pz * (roofOver * side),
+      ];
+      const ridgeStart: [number, number, number] = [sX, wallTop + ridgeH, sZ];
+      const ridgeEnd: [number, number, number] = [eX, wallTop + ridgeH, eZ];
+      pushQuad(bRoof, rPt(1, -1, wallTop), rPt(0, -1, wallTop), ridgeStart, ridgeEnd, roofHex, 1, 1.04);
+      pushQuad(bRoof, rPt(0, 1, wallTop), rPt(1, 1, wallTop), ridgeEnd, ridgeStart, roofHex, 1, 0.96);
+      pushBox(bRoof, midX, wallTop + ridgeH + 0.015, midZ, spanLen + 0.03, 0.05, 0.065, '#8E3E2E', segAngle);
+    } else {
+      // DELICATE SLIM OPEN ARCH SKYBRIDGE (slender stone/plaster parapets, light silhouette)
+      const pH = 0.18;
+      const wallThick = 0.08;
+      for (const side of [-1, 1]) {
+        const bx = midX + px * ((halfWidth - wallThick * 0.5) * side);
+        const bz = midZ + pz * ((halfWidth - wallThick * 0.5) * side);
+        pushBox(bPlaster, bx, deckTop + pH * 0.5, bz, spanLen, pH, wallThick, '#EAE2D3', segAngle);
+        pushBox(bTrim, bx, deckTop + pH + 0.018, bz, spanLen + 0.02, 0.038, wallThick + 0.03, '#FBF8F2', segAngle);
+      }
+    }
+  } else {
+    // Stone end-posts & abutments descending into the canal
+    for (const uEnd of [0.04, 0.96]) {
+      for (const side of [-0.96, 0.96]) {
+        const ep = ptAt(uEnd, side, baseY - 0.48);
+        pushBox(bSeawall, ep[0], ep[1], ep[2], 0.22, 0.96, 0.22, '#BDB5A7', segAngle);
+        const cap = ptAt(uEnd, side, deckY(uEnd) + 0.16);
+        pushBox(bTrim, cap[0], cap[1], cap[2], 0.18, 0.30, 0.18, '#E6DFD2', segAngle);
+      }
+    }
+    // Apex warm bridge lanterns + tiny terracotta flower boxes on the canal rail!
+    const apexY = deckY(0.5);
+    for (const side of [-0.98, 0.98]) {
+      const lp = ptAt(0.5, side, apexY + 0.34);
+      pushBox(bWin, lp[0], lp[1], lp[2], 0.11, 0.13, 0.11, '#FFE3A8');
+      pushBox(bTrim, lp[0], lp[1] + 0.08, lp[2], 0.15, 0.035, 0.15, '#3C434A');
+      const fp = ptAt(0.36, side, deckY(0.36) + 0.20);
+      pushBox(bRoof, fp[0], fp[1], fp[2], 0.22, 0.08, 0.10, '#C84B2B', segAngle);
+      pushBox(bFoliage, fp[0], fp[1] + 0.06, fp[2], 0.19, 0.07, 0.09, '#6F9C5D', segAngle);
+    }
+  }
+}
+
 function bucketToGeo(b: MeshBucket): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
@@ -326,19 +583,22 @@ export function buildHarbourGeometry(
         const tx = cx + ox * Math.min(1, cell.radius * 0.65);
         const tz = cz + oz * Math.min(1, cell.radius * 0.65);
         const rot = hashInt(cell.id, ti, 11) * Math.PI;
-        // Trunk
-        pushBox(bTrim, tx, QUAY_Y + 0.34 * sc, tz, 0.11 * sc, 0.64 * sc, 0.11 * sc, '#684E3A', rot);
-        // Layered Nordic foliage canopy
-        const leafA = ti % 2 === 0 ? '#5D8A55' : '#6F9B60';
-        const leafB = ti % 2 === 0 ? '#79A56B' : '#8AB374';
-        pushBox(bFoliage, tx, QUAY_Y + 0.84 * sc, tz, 0.72 * sc, 0.54 * sc, 0.72 * sc, leafA, rot);
-        pushBox(bFoliage, tx + 0.08 * sc, QUAY_Y + 1.14 * sc, tz - 0.06 * sc, 0.46 * sc, 0.42 * sc, 0.46 * sc, leafB, rot + 0.7);
+        // Trunk + faceted low-poly Nordic tree crown
+        pushBox(bTrim, tx, QUAY_Y + 0.32 * sc, tz, 0.10 * sc, 0.62 * sc, 0.10 * sc, '#6B4F3A', rot);
+        const leafCol = ti % 2 === 0 ? '#659656' : '#79A864';
+        pushFacetedCrown(bFoliage, tx, QUAY_Y + 0.84 * sc, tz, 0.44 * sc, 0.42 * sc, 0.44 * sc, leafCol, rot);
       }
-      // Small timber park bench tucked among the trees
-      if (r < 0.6) {
+      // Small timber park bench + flowering coastal shrub tucked among the trees
+      if (r < 0.65) {
         pushBox(bTrim, cx + 0.18, QUAY_Y + 0.12, cz - 0.24, 0.42, 0.06, 0.16, '#8F6A49', r * 3.1);
         pushBox(bTrim, cx + 0.18, QUAY_Y + 0.20, cz - 0.30, 0.42, 0.12, 0.04, '#8F6A49', r * 3.1);
       }
+      // Flowering coastal bush (faceted low shrub + soft rose/cream blossom tufts)
+      const sx = cx - 0.28;
+      const sz = cz + 0.24;
+      pushFacetedCrown(bFoliage, sx, QUAY_Y + 0.16, sz, 0.22, 0.16, 0.22, '#5F8F54', r * 5);
+      pushBox(bRoof, sx + 0.08, QUAY_Y + 0.24, sz + 0.06, 0.09, 0.07, 0.09, '#E49B96', r * 2);
+      pushBox(bTrim, sx - 0.09, QUAY_Y + 0.22, sz - 0.05, 0.08, 0.06, 0.08, '#FBF5E8', r * 3);
       continue;
     }
 
@@ -370,12 +630,10 @@ export function buildHarbourGeometry(
         pushBox(bFoliage, cx - 0.14, QUAY_Y + 0.38, cz, 0.18, 0.08, 0.18, '#7CA568', ang);
         pushBox(bRoof, cx + 0.14, QUAY_Y + 0.38, cz, 0.18, 0.08, 0.18, '#E4A84B', ang);
       } else if (r < 0.64) {
-        // Stone planter + warm Nordic olive/birch tree
-        pushBox(bSeawall, cx, QUAY_Y + 0.12, cz, 0.52, 0.22, 0.52, '#CFC8BA', r * 3);
-        pushBox(bTrim, cx, QUAY_Y + 0.45, cz, 0.11, 0.55, 0.11, '#6C513D', r * 3);
-        // Faceted layered foliage crown
-        pushBox(bFoliage, cx, QUAY_Y + 0.92, cz, 0.72, 0.56, 0.72, '#6E9A62', r * 2.1);
-        pushBox(bFoliage, cx + 0.12, QUAY_Y + 1.18, cz - 0.08, 0.48, 0.42, 0.48, '#87B073', r * 4.2);
+        // Stone planter + faceted low-poly Nordic tree
+        pushBox(bSeawall, cx, QUAY_Y + 0.12, cz, 0.50, 0.22, 0.50, '#CFC8BA', r * 3);
+        pushBox(bTrim, cx, QUAY_Y + 0.44, cz, 0.10, 0.54, 0.10, '#6C513D', r * 3);
+        pushFacetedCrown(bFoliage, cx, QUAY_Y + 0.92, cz, 0.42, 0.40, 0.42, '#6E9D5E', r * 2.1);
       } else if (r < 0.80) {
         // Warm harbour lamp post (lantern glows at Dusk & Night!)
         pushBox(bTrim, cx + 0.18, QUAY_Y + 0.48, cz + 0.14, 0.06, 0.96, 0.06, '#3C434A');
@@ -433,47 +691,81 @@ export function buildHarbourGeometry(
     }
   }
 
-  // 2. Build organic curved multi-story townhouses, waterway bridges, cut-out recessed windows, awnings, roofs & lighthouses
+  // 2. Build organic curved multi-story townhouses, curved canal bridges, slender arched skybridges, roofs & lighthouses
   for (const blk of map.values()) {
     if (blk.level < 1) continue;
     const cell = grid.cells[blk.cellId];
 
-    // Special case: Water-spanning arched footbridge (arcade at level 1 over an open 1-cell waterway)
-    if (blk.kind === 'arcade' && blk.level === 1 && !map.has(blockKey(cell.id, 0))) {
-      const [b0, b1, b2, b3] = cellCorners(grid, cell, 0.06);
-      const deckY = QUAY_Y + 0.16;
-      const underY = QUAY_Y - 0.02;
-      // Cobbled bridge deck top + stone arch underside
-      pushQuad(bCobble, [b0[0], deckY, b0[1]], [b3[0], deckY, b3[1]], [b2[0], deckY, b2[1]], [b1[0], deckY, b1[1]], '#DCD4C6', 1.0);
-      pushQuad(bSeawall, [b0[0], underY, b0[1]], [b1[0], underY, b1[1]], [b2[0], underY, b2[1]], [b3[0], underY, b3[1]], '#B4ACA0');
-      const bPts = [b0, b1, b2, b3];
+    // Special case: Curved parabolic stone arch bridge (L1 over waterway OR L2-L4 slender skybridge between towers)
+    if (blk.kind === 'arcade') {
+      const isWaterBridge = blk.level === 1 && !map.has(blockKey(cell.id, 0));
+      const [c0, c1, c2, c3] = cellCorners(grid, cell, 0.0);
+      const rawPts = [c0, c1, c2, c3];
+      const edgeMid = (e: number): Vec2 => [
+        (rawPts[e][0] + rawPts[(e + 1) % 4][0]) * 0.5,
+        (rawPts[e][1] + rawPts[(e + 1) % 4][1]) * 0.5,
+      ];
+
+      const connectedEdges: number[] = [];
       for (let e = 0; e < 4; e++) {
-        const a = bPts[e];
-        const bPt = bPts[(e + 1) % 4];
-        const ex = bPt[0] - a[0];
-        const ez = bPt[1] - a[1];
-        const elen = Math.hypot(ex, ez) || 1;
-        const ang = Math.atan2(ez, ex);
-        // Stone fascia beam along bridge edge
-        pushQuad(bSeawall, [bPt[0], underY, bPt[1]], [a[0], underY, a[1]], [a[0], deckY, a[1]], [bPt[0], deckY, bPt[1]], '#C7C0B3');
-        // Corner stone bridge piers descending into the canal
-        pushBox(bSeawall, a[0], (underY - 0.85) * 0.5, a[1], 0.18, underY + 0.85, 0.18, '#B8B0A3');
-        // Iron balustrade & warm bridge lantern on water-facing edges (not touching ground)
         const nb = cell.neighbors[e];
-        const touchesLand = nb >= 0 && map.has(blockKey(nb, 0));
-        if (!touchesLand) {
-          const mx = (a[0] + bPt[0]) * 0.5;
-          const mz = (a[1] + bPt[1]) * 0.5;
-          pushBox(bTrim, mx, deckY + 0.26, mz, elen * 0.88, 0.04, 0.04, '#424A52', ang);
-          for (const f of [0.2, 0.5, 0.8]) {
-            pushBox(bTrim, a[0] + ex * f, deckY + 0.13, a[1] + ez * f, 0.04, 0.26, 0.04, '#424A52', ang);
-          }
-          // Glowing bridge lantern at midpoint
-          pushBox(bWin, mx, deckY + 0.38, mz, 0.13, 0.15, 0.13, '#FFE3A8');
-          pushBox(bTrim, mx, deckY + 0.47, mz, 0.17, 0.04, 0.17, '#3C434A');
+        if (nb < 0) continue;
+        const ok = isWaterBridge
+          ? map.has(blockKey(nb, 0))
+          : topLevelOf(map, nb) >= blk.level;
+        if (ok) connectedEdges.push(e);
+      }
+
+      let eA = 0;
+      let eB = 2;
+      if (connectedEdges.length >= 2) {
+        const opp = connectedEdges.find(e => connectedEdges.includes((e + 2) % 4));
+        if (opp !== undefined) {
+          eA = opp;
+          eB = (opp + 2) % 4;
+        } else {
+          eA = connectedEdges[0];
+          eB = connectedEdges[1];
         }
       }
-      openWalkSpots.push([cell.center[0], deckY, cell.center[1]]);
+
+      const startPt = edgeMid(eA);
+      const endPt = edgeMid(eB);
+      const baseY = isWaterBridge ? QUAY_Y + 0.02 : QUAY_Y + (blk.level - 1) * FLOOR_H + 0.14;
+      const halfW = isWaterBridge ? Math.min(0.44, cell.radius * 0.34) : Math.min(0.26, cell.radius * 0.21);
+      const rise = isWaterBridge ? 0.38 : 0.24;
+      const thick = isWaterBridge ? 0.18 : 0.16;
+      // Match warm brick/plaster & roof palette of the skybridge (or flanking tower)
+      const flankNb = cell.neighbors[eA];
+      const flankBlk = flankNb >= 0 ? map.get(blockKey(flankNb, blk.level)) : undefined;
+      const wallHex = isWaterBridge ? '#CCC4B6' : (flankBlk?.color || blk.color || '#D46E53');
+      const sw = SWATCH_BY_WALL[wallHex.toLowerCase()] || SWATCH_BY_WALL['#d46e53'];
+      const hasUpperSkybridge = map.has(blockKey(cell.id, blk.level + 1));
+      const isCoveredGallery = !isWaterBridge && !hasUpperSkybridge;
+
+      pushArchedBridge(
+        bPlaster,
+        bCobble,
+        bSeawall,
+        bTrim,
+        bWin,
+        bRoof,
+        bFoliage,
+        startPt,
+        endPt,
+        baseY,
+        halfW,
+        rise,
+        thick,
+        wallHex,
+        sw.roof,
+        !isWaterBridge,
+        isCoveredGallery,
+      );
+
+      if (isWaterBridge) {
+        openWalkSpots.push([cell.center[0], baseY + rise, cell.center[1]]);
+      }
       continue;
     }
     const swatch = SWATCH_BY_WALL[blk.color.toLowerCase()] || SWATCH_BY_WALL['#f4efe4'];
@@ -490,32 +782,18 @@ export function buildHarbourGeometry(
       const sPts = [s0, s1, s2, s3];
       for (let e = 0; e < 4; e++) {
         const nb = cell.neighbors[e];
-        if (nb >= 0 && map.has(blockKey(nb, 1))) continue;
+        const nb1 = nb >= 0 ? map.get(blockKey(nb, 1)) : undefined;
+        if (nb1 && nb1.kind !== 'arcade') continue;
         const a = sPts[e], bPt = sPts[(e + 1) % 4];
         pushQuad(bSeawall, [bPt[0], y0, bPt[1]], [a[0], y0, a[1]], [a[0], y0 + 0.16, a[1]], [bPt[0], y0 + 0.16, bPt[1]], '#C7C0B3');
-      }
-    }
-
-    // Arcade underside arch (for level-2 sky-bridges spanning open cobbled lanes)
-    if (blk.kind === 'arcade') {
-      pushQuad(
-        bSeawall,
-        [p0[0], y0 + 0.04, p0[1]],
-        [p1[0], y0 + 0.04, p1[1]],
-        [p2[0], y0 + 0.04, p2[1]],
-        [p3[0], y0 + 0.04, p3[1]],
-        '#B8B0A3',
-      );
-      // Corner iron support brackets under the bridge
-      for (const cp of pts) {
-        pushBox(bTrim, cp[0], y0 - 0.18, cp[1], 0.08, 0.36, 0.08, '#424A52');
       }
     }
 
     // Four organic deformed walls with cut-out recessed windows, shutters, flower boxes & doors
     for (let e = 0; e < 4; e++) {
       const nb = cell.neighbors[e];
-      const sameLevelNeighbor = nb >= 0 && map.has(blockKey(nb, blk.level));
+      const nbBlk = nb >= 0 ? map.get(blockKey(nb, blk.level)) : undefined;
+      const sameLevelNeighbor = Boolean(nbBlk && nbBlk.kind !== 'arcade');
       if (sameLevelNeighbor) continue;
 
       const a = pts[e];
@@ -552,8 +830,17 @@ export function buildHarbourGeometry(
       const mx = (a[0] + bPt[0]) * 0.5;
       const mz = (a[1] + bPt[1]) * 0.5;
 
-      // Ground-floor doorway or Banaclip Workshop striped awning!
-      if (blk.level === 1 && facesOpenQuay && hashInt(cell.id, e, 31) < 0.55) {
+      // Ground-floor doorway, L4+ tower clock-face medallion, or glowing Scandinavian windows
+      if (blk.level >= 4 && isTop && blk.kind === 'house' && elen > 0.85) {
+        // Classic coastal clock-tower medallion on the top story of tall L4+ focal towers
+        const cy = y0 + FLOOR_H * 0.54;
+        pushBox(bTrim, mx + nx * 0.03, cy, mz + nz * 0.03, 0.52, 0.52, 0.07, '#FBF8F2', ang);
+        pushBox(bTrim, mx + nx * 0.055, cy, mz + nz * 0.055, 0.42, 0.42, 0.05, '#3C454E', ang);
+        pushBox(bWin, mx + nx * 0.07, cy, mz + nz * 0.07, 0.34, 0.34, 0.04, '#FFF2CC', ang);
+        // Clock hands (10:10 silhouette)
+        pushBox(bTrim, mx + nx * 0.095, cy + 0.05, mz + nz * 0.095, 0.035, 0.13, 0.02, '#2B3138', ang);
+        pushBox(bTrim, mx + (ex / elen) * 0.05 + nx * 0.095, cy, mz + (ez / elen) * 0.05 + nz * 0.095, 0.11, 0.03, 0.02, '#2B3138', ang);
+      } else if (blk.level === 1 && facesOpenQuay && hashInt(cell.id, e, 31) < 0.55) {
         // Warm recessed doorway + timber door + doorstep
         pushBox(bTrim, mx + nx * 0.02, y0 + 0.34, mz + nz * 0.02, 0.38, 0.64, 0.08, '#FBF8F2', ang);
         pushBox(bTrim, mx + nx * 0.035, y0 + 0.32, mz + nz * 0.035, 0.28, 0.58, 0.06, swatch.shutter, ang);
@@ -651,11 +938,28 @@ export function buildHarbourGeometry(
         const c2: [number, number, number] = [r2[0], y1, r2[1]];
         const c3: [number, number, number] = [r3[0], y1, r3[1]];
 
-        // Four hipped roof planes (outward & upward normals!) + flat underside eaves soffit
+        // Four hipped roof planes (outward & upward normals!) + crisp ridge cap + flat underside eaves soffit
         pushQuad(bRoof, c1, c0, topA, topB, swatch.roof, 1, 1.04);
         pushQuad(bRoof, c3, c2, topB, topA, swatch.roof, 1, 0.94);
         pushTri(bRoof, c2, c1, topB, swatch.roof, 0.98);
         pushTri(bRoof, c0, c3, topA, swatch.roof, 0.96);
+        // Crisp terracotta ridge cap beam along the roof peak
+        const rdx = ridgeB[0] - ridgeA[0];
+        const rdz = ridgeB[1] - ridgeA[1];
+        const rlen = Math.hypot(rdx, rdz);
+        if (rlen > 0.08) {
+          pushBox(
+            bRoof,
+            (ridgeA[0] + ridgeB[0]) * 0.5,
+            y1 + roofH + 0.02,
+            (ridgeA[1] + ridgeB[1]) * 0.5,
+            rlen + 0.08,
+            0.075,
+            0.095,
+            '#8E3E2E',
+            Math.atan2(rdz, rdx),
+          );
+        }
         // Eaves underside so overhanging roofs look solid from below
         pushQuad(bTrim, c0, c1, c2, c3, '#DDD5C7', 1, 0.88);
 

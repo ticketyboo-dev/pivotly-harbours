@@ -492,20 +492,51 @@ export function mountHarbour(canvas: HTMLCanvasElement, opts: MountHarbourOption
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
+  const plasterTex = createPlasterTexture();
+  const roofTex = createRoofTileTexture();
+  const cobbleTex = createCobbleTexture();
+  const seawallTex = createSeawallTexture();
+
   const mats: HarbourMaterials = {
-    plaster: new THREE.MeshStandardMaterial({ map: createPlasterTexture(), vertexColors: true, roughness: 0.86, metalness: 0.02 }),
-    roof: new THREE.MeshStandardMaterial({ map: createRoofTileTexture(), vertexColors: true, roughness: 0.78, metalness: 0.04 }),
-    cobble: new THREE.MeshStandardMaterial({ map: createCobbleTexture(), vertexColors: true, roughness: 0.92 }),
-    seawall: new THREE.MeshStandardMaterial({ map: createSeawallTexture(), vertexColors: true, roughness: 0.94 }),
-    trim: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }),
+    plaster: new THREE.MeshStandardMaterial({
+      map: plasterTex,
+      bumpMap: plasterTex,
+      bumpScale: 0.024,
+      vertexColors: true,
+      roughness: 0.84,
+      metalness: 0.02,
+    }),
+    roof: new THREE.MeshStandardMaterial({
+      map: roofTex,
+      bumpMap: roofTex,
+      bumpScale: 0.052,
+      vertexColors: true,
+      roughness: 0.72,
+      metalness: 0.04,
+    }),
+    cobble: new THREE.MeshStandardMaterial({
+      map: cobbleTex,
+      bumpMap: cobbleTex,
+      bumpScale: 0.032,
+      vertexColors: true,
+      roughness: 0.88,
+    }),
+    seawall: new THREE.MeshStandardMaterial({
+      map: seawallTex,
+      bumpMap: seawallTex,
+      bumpScale: 0.038,
+      vertexColors: true,
+      roughness: 0.90,
+    }),
+    trim: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.74 }),
     windowLit: new THREE.MeshStandardMaterial({
       color: '#465A64',
       emissive: new THREE.Color('#FFCB7A'),
       emissiveIntensity: 0,
-      roughness: 0.25,
-      metalness: 0.1,
+      roughness: 0.22,
+      metalness: 0.12,
     }),
-    foliage: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 }),
+    foliage: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 }),
     foam: new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.65, depthWrite: false }),
   };
 

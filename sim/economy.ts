@@ -294,28 +294,31 @@ export function applyDirectives(
       added.push(blk);
     } else if (d.op === 'place_arcade') {
       const ground = map.get(blockKey(cellId, 0));
-      const isLaneSkyway = Boolean(
-        ground && ground.kind === 'quay' && !map.has(blockKey(cellId, 1)) && !map.has(blockKey(cellId, 2)),
-      );
-      const isWaterBridge = Boolean(
-        !ground && !map.has(blockKey(cellId, 1)) && !map.has(blockKey(cellId, 2)),
-      );
+      const isWaterBridge = Boolean(!ground && !map.has(blockKey(cellId, 1)));
+      const hasBuildingAtL1 = Boolean(map.has(blockKey(cellId, 1)) && map.get(blockKey(cellId, 1))!.kind !== 'arcade');
 
-      let targetLevel = 2;
-      if (isLaneSkyway) {
-        const tallNeighbors = cell.neighbors.filter(n => n >= 0 && topLevelOf(map, n) >= 2);
-        if (tallNeighbors.length < 2) {
-          bounces.push({ code: 'INVALID_ARCADE', detail: `arcade at ${cellId} needs 2 tall flanking houses` });
-          continue;
-        }
-        targetLevel = 2;
-      } else if (isWaterBridge) {
+      let targetLevel = -1;
+      if (isWaterBridge) {
         const groundNeighbors = cell.neighbors.filter(n => n >= 0 && map.has(blockKey(n, 0)));
         if (groundNeighbors.length < 2) {
           bounces.push({ code: 'INVALID_ARCADE', detail: `water bridge at ${cellId} needs >=2 adjacent ground quays` });
           continue;
         }
         targetLevel = 1;
+      } else if (!hasBuildingAtL1 && (!ground || ground.kind === 'quay')) {
+        // Slender arched skybridge at L2, L3, or L4 connecting >=2 flanking towers (supports double-decker arches)
+        for (const lvl of [2, 3, 4]) {
+          if (map.has(blockKey(cellId, lvl))) continue;
+          const tallNeighbors = cell.neighbors.filter(n => n >= 0 && topLevelOf(map, n) >= lvl);
+          if (tallNeighbors.length >= 2) {
+            targetLevel = lvl;
+            break;
+          }
+        }
+        if (targetLevel < 0) {
+          bounces.push({ code: 'INVALID_ARCADE', detail: `skybridge at ${cellId} needs >=2 flanking towers at L2-L4` });
+          continue;
+        }
       } else {
         bounces.push({ code: 'INVALID_ARCADE', detail: `cell ${cellId} must be an open lane or 1-cell inner waterway` });
         continue;
@@ -358,13 +361,22 @@ export function computeValidTargets(grid: OrganicGrid, map: Map<string, HarbourB
     const isWaterfront = cell.neighbors.some(n => n < 0 || !map.has(blockKey(n, 0)));
 
     if (b.kind === 'quay') {
+      const hasHouseAtL1 = Boolean(map.has(blockKey(b.cellId, 1)) && map.get(blockKey(b.cellId, 1))!.kind !== 'arcade');
       if (top === 0) {
         openPlots.push(b.cellId);
-        const tallNeighbors = cell.neighbors.filter(n => n >= 0 && topLevelOf(map, n) >= 2);
-        if (tallNeighbors.length >= 2) arcades.add(b.cellId);
-      } else if (top < MAX_STORY) {
+      } else if (hasHouseAtL1 && top < MAX_STORY) {
         stackable.push(b.cellId);
         if (isWaterfront && top >= 2 && top < MAX_STORY) lighthouses.push(b.cellId);
+      }
+      if (!hasHouseAtL1) {
+        for (const lvl of [2, 3, 4]) {
+          if (map.has(blockKey(b.cellId, lvl))) continue;
+          const tallNeighbors = cell.neighbors.filter(n => n >= 0 && topLevelOf(map, n) >= lvl);
+          if (tallNeighbors.length >= 2) {
+            arcades.add(b.cellId);
+            break;
+          }
+        }
       }
     }
 
