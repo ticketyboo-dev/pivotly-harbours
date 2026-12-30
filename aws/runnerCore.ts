@@ -79,45 +79,45 @@ export const DEFAULT_ROSTER: RosterModel[] = [
     slug: 'gemini-flash',
     modelName: 'Gemini Flash',
     modelId: 'google/gemini-3.5-flash-lite',
-    providerLabel: 'Google via OpenRouter · Live 7d Sprint',
+    providerLabel: 'Google via OpenRouter · Live 3d Sprint',
     style: 'sanctuary',
     palette: ['#F4EFE4', '#EAD6B7', '#E8C27A', '#A9C7B1', '#D46E53'],
     inPerM: 0.30,
     outPerM: 2.50,
-    briefNote: '7-day governed harbour build under Pivotly JankGate controls.',
+    briefNote: '3-day governed harbour build under Pivotly JankGate controls.',
   },
   {
     slug: 'gpt-oss-120b',
     modelName: 'gpt-oss-120b',
     modelId: 'openai/gpt-oss-120b',
-    providerLabel: 'Open Weights via OpenRouter · Live 7d Sprint',
+    providerLabel: 'Open Weights via OpenRouter · Live 3d Sprint',
     style: 'spires',
     palette: ['#D46E53', '#E8C27A', '#F4EFE4', '#9CB8C9', '#DFA096'],
     inPerM: 0.09,
     outPerM: 0.36,
-    briefNote: '7-day governed harbour build under Pivotly JankGate controls.',
+    briefNote: '3-day governed harbour build under Pivotly JankGate controls.',
   },
   {
     slug: 'qwen3-coder',
     modelName: 'Qwen3-Coder',
     modelId: 'qwen/qwen3-coder-next',
-    providerLabel: 'Open Weights via OpenRouter · Live 7d Sprint',
+    providerLabel: 'Open Weights via OpenRouter · Live 3d Sprint',
     style: 'courtyard',
     palette: ['#EAD6B7', '#A9C7B1', '#9CB8C9', '#F4EFE4', '#E8C27A'],
     inPerM: 0.12,
     outPerM: 0.80,
-    briefNote: '7-day governed harbour build under Pivotly JankGate controls.',
+    briefNote: '3-day governed harbour build under Pivotly JankGate controls.',
   },
   {
     slug: 'claude-haiku',
     modelName: 'Claude Haiku 5.5',
     modelId: 'anthropic/claude-haiku-5.5',
-    providerLabel: 'Anthropic via OpenRouter · Live 7d Sprint',
+    providerLabel: 'Anthropic via OpenRouter · Live 3d Sprint',
     style: 'headland',
     palette: ['#F4EFE4', '#D46E53', '#9CB8C9', '#E8C27A', '#A9C7B1'],
     inPerM: 0.10,
     outPerM: 0.50,
-    briefNote: '7-day governed harbour build under Pivotly JankGate controls.',
+    briefNote: '3-day governed harbour build under Pivotly JankGate controls.',
   },
 ];
 
@@ -474,7 +474,7 @@ async function chooseHarbourName(
 ): Promise<string> {
   const prompt = [
     'Invent one unique, grounded English coastal harbour village name (1 short word, e.g. Alderwick, Saltcombe, Wrenhaven, Bramport).',
-    avoidNames.length > 0 ? `Do not use any of: ${avoidNames.slice(0, 16).join(', ')}.` : '',
+    avoidNames.length > 0 ? `Do not use any of: ${avoidNames.slice(0, 40).join(', ')}.` : '',
     'Return strict JSON: {"name":"<Name>"}',
   ].filter(Boolean).join('\n');
 
@@ -607,7 +607,7 @@ async function runSingleValeTurn(
     ? `Daily supervisor review (Day ${latestSup.day}, verdict=${latestSup.verdict}, score=${latestSup.score}/10): ${latestSup.steer}`
     : '';
   const carriedHint = vale.carriedSteer
-    ? `Semantic memory from your previous sprint (v${Math.max(1, (vale.modelVersion || 2) - 1)}): ${vale.carriedSteer}`
+    ? `Semantic memory from your previous sprint (Run ${Math.max(1, (vale.modelVersion || 2) - 1)}): ${vale.carriedSteer}`
     : '';
 
   const phaseBrief = turn <= RUNS_PER_DAY
@@ -617,7 +617,7 @@ async function runSingleValeTurn(
       : PHASE_BRIEFS.day3;
 
   const prompt = [
-    `You are managing the coastal harbour "${vale.harbourName}" (v${vale.modelVersion || 1}) under Pivotly governed controls (turn ${turn} of ${MAX_TURNS}, ${turnLabel}).`,
+    `You are managing the coastal harbour "${vale.harbourName}" (your Run ${vale.modelVersion || 1}) under Pivotly governed controls (turn ${turn} of ${MAX_TURNS}, ${turnLabel}).`,
     phaseBrief,
     `Return strict JSON {"directives":[...]} with 4 to ${MOVES_PER_TURN} purposeful moves to grow an intricate, breathable coastal harbour (or [{"op":"leave_alone"}] only if the town is genuinely complete).`,
     carriedHint,
@@ -849,7 +849,7 @@ export function archiveFinishedSprintToGallery(
       providerLabel: vale.providerLabel || (store.meta.mode === 'live' ? 'Live 3d Sprint' : 'Sim Harness'),
       side,
       mode: store.meta.mode === 'live' ? 'live-api' : 'local-sim',
-      briefNote: `${vale.harbourName} (v${modelVersion}) built across ${vale.days.length - 1} governed runs (${finalMetrics.blockCount} blocks, H${finalMetrics.maxHeight}).`,
+      briefNote: `${vale.harbourName} (Run ${modelVersion}) built across ${vale.days.length - 1} governed runs (${finalMetrics.blockCount} blocks, H${finalMetrics.maxHeight}).`,
       jobParams: {
         days: store.meta.sprintDays || SPRINT_DAYS,
         runsPerDay: store.meta.runsPerDay || RUNS_PER_DAY,
@@ -920,8 +920,11 @@ export async function charterNewSprint(
     );
     const modelVersion = maxPrevVersion + 1;
     const parentRunId = brief?.lastRunId || prevRuns[0]?.id;
+    const fallbackLesson = prevRuns[0]?.finalMetrics
+      ? distillFallbackLesson(prevRuns[0].finalMetrics, prevRuns[0].passRate ?? 100)
+      : '';
     const carriedSteer = sanitizeSupervisorSteer(
-      brief?.lesson || prevRuns[0]?.closingLesson || prevRuns[0]?.supervisorNotes?.at(-1)?.steer || '',
+      brief?.lesson || prevRuns[0]?.closingLesson || prevRuns[0]?.supervisorNotes?.at(-1)?.steer || fallbackLesson,
     ) || undefined;
     return { modelVersion, parentRunId, carriedSteer };
   };

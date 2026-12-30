@@ -182,7 +182,7 @@ function mount2DArchipelagoFallback(
       }
       ctx.fillStyle = theme === 'light' ? '#1E242B' : '#E9EEF2';
       ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillText(`${run.harbourName} v${run.modelVersion || 1}`, sx + 12, sy + 4);
+      ctx.fillText(run.harbourName, sx + 12, sy + 4);
       hitPoints.push({ run, x: sx, y: sy });
     });
 

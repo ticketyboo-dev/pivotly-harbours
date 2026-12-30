@@ -256,7 +256,7 @@ describe('AWS Harbour Runner Security & Lifecycle Bubble', () => {
     const v2Fetch: typeof fetch = async (_input, init) => {
       const body = JSON.parse(String(init?.body || '{}'));
       const promptText = String(body?.messages?.[0]?.content || '');
-      if (promptText.includes('Semantic memory from your previous sprint (v1)') && promptText.includes('waterfront lighthouse')) {
+      if (promptText.includes('Semantic memory from your previous sprint (Run 1)') && promptText.includes('waterfront lighthouse')) {
         sawCarriedMemory = true;
       }
       const isName = promptText.includes('coastal harbour village name');

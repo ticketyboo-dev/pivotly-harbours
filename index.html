@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#F7F5EE" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#151B24" media="(prefers-color-scheme: dark)" />
   <title>Pivotly Harbours | Governed 3-Day LLM Comparison Bench</title>
-  <meta name="description" content="Three-day governed LLM harbour builds settled in a procedural archipelago, with versioned semantic memory carrying lessons from v1 to v2 and beyond." />
+  <meta name="description" content="Three-day governed LLM harbour builds settled in a procedural archipelago, with semantic memory carrying model-specific lessons into subsequent runs." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Harbour Archipelago | ticketyboo developments" />
   <meta property="og:description" content="Swapped LLMs building coastal harbours under deterministic gates, an enforced $0.02 cap, and a versioned semantic memory layer." />
@@ -582,15 +582,15 @@
 
         <div class="orb-stage">
           <canvas id="worldOrbCanvas" aria-label="3D archipelago of completed LLM harbours"></canvas>
-          <span class="orb-hint">drag to orbit · click an island to glide over · dashed lanes trace v1 → v2</span>
+          <span class="orb-hint">drag to orbit · click an island to glide over · dashed lanes trace each model's runs</span>
         </div>
 
         <div class="inspector" id="orbInspector">
           <div class="insp-head">
             <div class="insp-title">
               <h2 id="inspName">Loading…</h2>
-              <span class="ver-pill" id="inspVer">v1</span>
               <span class="model-tag" id="inspModel"></span>
+              <span class="ver-pill" id="inspVer">Run 1</span>
               <span class="tc-badge" id="inspBadge"></span>
             </div>
             <div class="btn-group">
@@ -609,11 +609,11 @@
 
           <div class="semantic-strip">
             <div class="sem-box">
-              <span class="sem-label">Carried in from previous version</span>
-              <span id="inspCarried">Baseline v1 run (no prior sprint memory).</span>
+              <span class="sem-label">Carried in from previous run</span>
+              <span id="inspCarried">Baseline Run 1 (no prior sprint memory).</span>
             </div>
             <div class="sem-box">
-              <span class="sem-label">Semantic steer carried to next version</span>
+              <span class="sem-label">Semantic steer carried to next run</span>
               <span id="inspClosing">Pending end-of-sprint review.</span>
             </div>
           </div>
@@ -625,15 +625,15 @@
       </section>
 
       <section id="model-lineage">
-        <h2 class="kicker">Semantic Layer · Versioned Evolution Across Sprints</h2>
-        <p class="section-lead">At the close of each three-day sprint, a semantic review pulls out what worked and what didn't and carries those model-specific lessons into that LLM's next run (v1 → v2 → v3). Up to 30 recent islands sit on the water above, while this ledger keeps three months of builds grouped by model. Hover a model to highlight its lineage lanes, or click any version chip to inspect its receipts.</p>
+        <h2 class="kicker">Semantic Layer · Model Progression Across Sprints</h2>
+        <p class="section-lead">At the close of each three-day sprint, a semantic review pulls out what worked and what didn't and carries those model-specific lessons into that LLM's subsequent runs (Run 1 → Run 2 → Run 3). Up to 30 recent islands sit on the water above, while this ledger keeps three months of builds grouped by model. Hover a model to highlight its lineage lanes, or click any run chip to inspect its receipts.</p>
         <div class="lineage-list" id="lineageList"></div>
       </section>
 
       <details class="compare-details" id="compareDetails">
         <summary>
           <span>Head-to-Head Replay Bench</span>
-          <span class="sum-hint">Compare active sprint or any two versions (v1 vs v2) · click to expand</span>
+          <span class="sum-hint">Compare active sprint or any two runs · click to expand</span>
         </summary>
         <div class="compare-body" id="liveBench">
           <div class="harbour-pair">
@@ -802,7 +802,7 @@
       const lastSup = (run.supervisorNotes || []).at(-1);
       if (lastSup?.steer) return `${lastSup.verdict} (${lastSup.score}/10): ${lastSup.steer}`;
       const m = run.finalMetrics || run.days?.at(-1)?.metrics;
-      if (!m) return 'Ready to seed v2 on this model’s next sprint.';
+      if (!m) return 'Ready to seed Run 2 on this model’s next sprint.';
       return `Completed ${m.blockCount} blocks (H${m.maxHeight}, ${run.passRate}% gate pass). Next sprint carries forward supervisor notes automatically.`;
     }
 
@@ -832,7 +832,7 @@
           orbTooltip.style.display = 'none';
           return;
         }
-        orbTooltip.textContent = `${run.harbourName} · ${run.modelName} v${run.modelVersion || 1} · ${run.passRate}%`;
+        orbTooltip.textContent = `${run.harbourName} · ${run.modelName} (Run ${run.modelVersion || 1}) · ${run.passRate}%`;
         orbTooltip.style.left = `${x + 12}px`;
         orbTooltip.style.top = `${y - 14}px`;
         orbTooltip.style.display = 'block';
@@ -884,7 +884,7 @@
     function renderReceiptCol(vale) {
       const hName = esc(vale.harbourName || 'Harbour');
       const mName = esc(shortModel(vale));
-      const vTag = vale.modelVersion ? ` v${vale.modelVersion}` : '';
+      const vTag = vale.modelVersion ? ` (Run ${vale.modelVersion})` : '';
       const turns = (vale.days || []).slice(1);
       const hasLiveGen = turns.some(t => Boolean(t.pipeline?.generationId));
       const heldCount = turns.filter(t => t.pipeline?.provenance === 'held').length;
@@ -942,7 +942,7 @@
       const runTurns = run.jobParams?.totalRuns || Math.max(1, (run.days?.length || 1) - 1);
 
       document.getElementById('inspName').textContent = run.harbourName;
-      document.getElementById('inspVer').textContent = `v${run.modelVersion || 1}`;
+      document.getElementById('inspVer').textContent = `Run ${run.modelVersion || 1}`;
       document.getElementById('inspModel').textContent = `by ${run.modelName}`;
       const badgeEl = document.getElementById('inspBadge');
       badgeEl.textContent = isLive ? (held ? `Live API · ${held} held` : 'Live API · Metered') : 'Scripted Sim';
@@ -956,7 +956,9 @@
 
       document.getElementById('inspCarried').textContent = run.carriedSteer
         ? run.carriedSteer
-        : `Baseline v${run.modelVersion || 1} run (no prior sprint memory).`;
+        : (run.modelVersion || 1) <= 1
+          ? 'Baseline Run 1 (no prior sprint memory).'
+          : 'Prior run completed before semantic briefs were recorded.';
       document.getElementById('inspClosing').textContent = deriveClosingLesson(run);
 
       if (inspReceiptsDrawer.classList.contains('open')) {
@@ -1038,7 +1040,7 @@
           const arrow = i > 0 ? '<span class="ver-arrow" aria-hidden="true">→</span>' : '';
           return `${arrow}<div class="ver-chip ${run.id === selectedRunId ? 'active' : ''}" data-run-id="${esc(run.id)}" role="button" tabindex="0">
             <div class="vc-top">
-              <span class="ver-pill">v${run.modelVersion || 1}</span>
+              <span class="ver-pill">Run ${run.modelVersion || 1}</span>
               <span>${onOrb}</span>
             </div>
             <div class="vc-name">${esc(run.harbourName)}</div>
@@ -1053,10 +1055,10 @@
         return `<article class="lineage-card" data-model-id="${esc(g.modelId)}">
           <div class="lin-head">
             <h3>${esc(g.modelName)}</h3>
-            <span class="lin-meta">${ordered.length} ${ordered.length === 1 ? 'sprint' : 'sprints'} · latest v${latest.modelVersion || 1}</span>
+            <span class="lin-meta">${ordered.length} ${ordered.length === 1 ? 'sprint' : 'sprints'} · latest Run ${latest.modelVersion || 1}</span>
           </div>
           <div class="ver-track">${chips}</div>
-          <div class="lin-steer"><strong>Queued for v${(latest.modelVersion || 1) + 1}:</strong>${esc(brief)}</div>
+          <div class="lin-steer"><strong>Queued for Run ${(latest.modelVersion || 1) + 1}:</strong>${esc(brief)}</div>
         </article>`;
       }).join('');
 
@@ -1111,8 +1113,8 @@
       const lbl = a.turnLabel || `Run ${idx}`;
       const hNameA = activeLeft.harbourName || 'Harbour A';
       const hNameB = activeRight.harbourName || 'Harbour B';
-      const vA = activeLeft.modelVersion ? ` v${activeLeft.modelVersion}` : '';
-      const vB = activeRight.modelVersion ? ` v${activeRight.modelVersion}` : '';
+      const vA = activeLeft.modelVersion ? ` (Run ${activeLeft.modelVersion})` : '';
+      const vB = activeRight.modelVersion ? ` (Run ${activeRight.modelVersion})` : '';
 
       document.getElementById('nameA').textContent = hNameA;
       document.getElementById('nameB').textContent = hNameB;
