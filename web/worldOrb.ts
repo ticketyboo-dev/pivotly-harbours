@@ -31,7 +31,7 @@ export interface MountWorldOrbOptions {
 
 export interface WorldOrbController {
   setRuns: (runs: OrbRunInput[], selectedId?: string | null) => void;
-  focusRun: (runId: string) => void;
+  focusRun: (runId: string, hold?: boolean) => void;
   resetView: () => void;
   zoomBy: (factor: number) => void;
   highlightModel: (modelId: string | null) => void;
@@ -461,6 +461,7 @@ export function mountWorldOrb(
   interface RouteRecord {
     modelId: string;
     mat: THREE.LineDashedMaterial;
+    chevronMat: THREE.MeshBasicMaterial;
   }
 
   let islandRecords: IslandRecord[] = [];
@@ -468,6 +469,7 @@ export function mountWorldOrb(
   let selectedId: string | null = null;
   let hoveredId: string | null = null;
   let highlightedModel: string | null = null;
+  let focusLocked = false;
   let paused = false;
   let destroyed = false;
 
@@ -503,11 +505,27 @@ export function mountWorldOrb(
   }
 
   function updateHighlights() {
+    const maxVerByModel = new Map<string, number>();
+    for (const rec of islandRecords) {
+      const v = rec.run.modelVersion || 1;
+      maxVerByModel.set(rec.run.modelId, Math.max(maxVerByModel.get(rec.run.modelId) || 1, v));
+    }
     for (const rec of islandRecords) {
       const isSel = rec.run.id === selectedId;
       const isHov = rec.run.id === hoveredId;
       const isModelMatch = Boolean(highlightedModel && rec.run.modelId === highlightedModel);
-      rec.haloMat.opacity = isSel ? 0.72 : isHov ? 0.55 : isModelMatch ? 0.48 : 0.0;
+      if (isSel) {
+        rec.haloMat.opacity = 0.78;
+      } else if (isHov) {
+        rec.haloMat.opacity = 0.58;
+      } else if (isModelMatch) {
+        const maxV = maxVerByModel.get(rec.run.modelId) || 1;
+        const v = rec.run.modelVersion || 1;
+        const recency = maxV > 1 ? (v - 1) / (maxV - 1) : 1;
+        rec.haloMat.opacity = 0.22 + recency * 0.28;
+      } else {
+        rec.haloMat.opacity = 0.0;
+      }
     }
     for (const rt of routeRecords) {
       const active = Boolean(
@@ -515,6 +533,7 @@ export function mountWorldOrb(
         (selectedId && islandRecords.find(r => r.run.id === selectedId)?.run.modelId === rt.modelId),
       );
       rt.mat.opacity = active ? 0.9 : 0.35;
+      rt.chevronMat.opacity = active ? 0.92 : 0.34;
     }
   }
 
@@ -633,7 +652,39 @@ export function mountWorldOrb(
         const line = new THREE.Line(geo, mat);
         line.computeLineDistances();
         routesGroup.add(line);
-        routeRecords.push({ modelId, mat });
+
+        // Subtle forward chevron on the water showing older -> newer direction
+        const midPt = curve.getPoint(0.5);
+        const tangent = curve.getTangent(0.5).setY(0).normalize();
+        const chevGeo = new THREE.BufferGeometry();
+        // Flat arrowhead in local XZ pointing along +Z
+        chevGeo.setAttribute(
+          'position',
+          new THREE.Float32BufferAttribute(
+            [
+              0, 0, 0.42,
+              -0.30, 0, -0.24,
+              0, 0, -0.06,
+              0, 0, 0.42,
+              0, 0, -0.06,
+              0.30, 0, -0.24,
+            ],
+            3,
+          ),
+        );
+        const chevronMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(accent),
+          transparent: true,
+          opacity: 0.34,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+        const chevron = new THREE.Mesh(chevGeo, chevronMat);
+        chevron.position.set(midPt.x, 0.08, midPt.z);
+        chevron.rotation.y = Math.atan2(tangent.x, tangent.z);
+        routesGroup.add(chevron);
+
+        routeRecords.push({ modelId, mat, chevronMat });
       }
     }
 
@@ -642,8 +693,9 @@ export function mountWorldOrb(
     updateHighlights();
   }
 
-  function focusRun(runId: string) {
+  function focusRun(runId: string, hold = false) {
     selectedId = runId;
+    focusLocked = Boolean(hold);
     const rec = islandRecords.find(r => r.run.id === runId);
     if (rec) {
       glideTarget = new THREE.Vector3(rec.pos.x, 1.0, rec.pos.z);
@@ -702,7 +754,7 @@ export function mountWorldOrb(
       if (dist < 5) {
         const hit = pickAtEvent(ev);
         if (hit) {
-          focusRun(hit.run.id);
+          focusRun(hit.run.id, Boolean(highlightedModel));
           options.onSelect?.(hit.run.id);
         }
       }
@@ -766,7 +818,7 @@ export function mountWorldOrb(
           glideTarget = null;
           glideCamPos = null;
         }
-      } else if (!userInteracting && now > idleResumeAt) {
+      } else if (!userInteracting && !focusLocked && now > idleResumeAt) {
         // Gentle, serene low-arc cruise around the archipelago
         cruiseAngle += dt * 0.042;
         const wantPos = new THREE.Vector3(
@@ -791,6 +843,7 @@ export function mountWorldOrb(
     },
     focusRun,
     resetView() {
+      focusLocked = false;
       glideTarget = new THREE.Vector3(0, 0.8, 0);
       glideCamPos = new THREE.Vector3(
         Math.cos(cruiseAngle) * cruiseRadius,
@@ -814,6 +867,7 @@ export function mountWorldOrb(
     },
     highlightModel(modelId) {
       highlightedModel = modelId;
+      if (!modelId) focusLocked = false;
       updateHighlights();
     },
     setTheme(next) {

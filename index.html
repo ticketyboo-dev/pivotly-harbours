@@ -60,6 +60,51 @@
       border-color: var(--accent);
       color: #FFFDF8;
     }
+    .run-stepper {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 4px;
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      background: var(--paper);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: var(--ink);
+    }
+    .step-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      width: 24px;
+      height: 22px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .step-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .step-btn:disabled {
+      opacity: 0.32;
+      cursor: default;
+    }
+    .step-label {
+      padding: 0 4px;
+      white-space: nowrap;
+      color: var(--muted);
+    }
+    .step-label strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
     .compare-details {
       border: 1px solid var(--rule);
       border-radius: 10px;
@@ -624,12 +669,6 @@
         </div>
       </section>
 
-      <section id="model-lineage">
-        <h2 class="kicker">Semantic Layer · Model Progression Across Sprints</h2>
-        <p class="section-lead">At the close of each three-day sprint, a semantic review pulls out what worked and what didn't and carries those model-specific lessons into that LLM's subsequent runs (Run 1 → Run 2 → Run 3). Up to 30 recent islands sit on the water above, while this ledger keeps three months of builds grouped by model. Hover a model to highlight its lineage lanes, or click any run chip to inspect its receipts.</p>
-        <div class="lineage-list" id="lineageList"></div>
-      </section>
-
       <details class="compare-details" id="compareDetails">
         <summary>
           <span>Head-to-Head Replay Bench</span>
@@ -696,6 +735,12 @@
           </section>
         </div>
       </details>
+
+      <section id="model-lineage">
+        <h2 class="kicker">Semantic Layer · Model Progression Across Sprints</h2>
+        <p class="section-lead">At the close of each three-day sprint, a semantic review pulls out what worked and what didn't and carries those model-specific lessons into that LLM's subsequent runs (Run 1 → Run 2 → Run 3). Up to 30 recent islands sit on the water above, while this ledger keeps three months of builds grouped by model. Hover a model to highlight its lineage lanes, or click any run chip to inspect its receipts.</p>
+        <div class="lineage-list" id="lineageList"></div>
+      </section>
 
       <section>
         <h2 class="kicker">The Four Fairness Rules</h2>
@@ -927,11 +972,11 @@
       </div>`;
     }
 
-    function selectRun(runId, slewOrb = true) {
+    function selectRun(runId, slewOrb = true, holdFocus = Boolean(activeModelFilter)) {
       const run = galleryRuns.find(r => r.id === runId) || galleryRuns[0];
       if (!run) return;
       selectedRunId = run.id;
-      if (slewOrb) orb.focusRun(run.id);
+      if (slewOrb) orb.focusRun(run.id, holdFocus);
       const url = new URL(window.location.href);
       url.searchParams.set('run', run.id);
       history.replaceState(null, '', url.toString());
@@ -968,6 +1013,7 @@
       lineageList.querySelectorAll('.ver-chip').forEach(el => {
         el.classList.toggle('active', el.dataset.runId === run.id);
       });
+      if (activeModelFilter) renderModelFilterBar();
     }
 
     btnInspReceipts.addEventListener('click', () => {
@@ -989,6 +1035,22 @@
       if (idx >= 0) loadTestRunIntoBench(idx, 'right');
     });
 
+    function getOrderedRunsForModel(modelId) {
+      return galleryRuns
+        .filter(r => (r.modelId || r.modelName) === modelId)
+        .sort((a, b) => (a.modelVersion || 1) - (b.modelVersion || 1));
+    }
+
+    function stepActiveModel(delta) {
+      if (!activeModelFilter) return;
+      const ordered = getOrderedRunsForModel(activeModelFilter);
+      if (ordered.length < 2) return;
+      let idx = ordered.findIndex(r => r.id === selectedRunId);
+      if (idx < 0) idx = ordered.length - 1;
+      const nextIdx = Math.max(0, Math.min(ordered.length - 1, idx + delta));
+      if (nextIdx !== idx) selectRun(ordered[nextIdx].id, true, true);
+    }
+
     function renderModelFilterBar() {
       const models = [];
       const seen = new Set();
@@ -996,27 +1058,54 @@
         const key = r.modelId || r.modelName;
         if (!seen.has(key)) { seen.add(key); models.push({ id: key, name: r.modelName }); }
       }
+      let stepperHtml = '';
+      if (activeModelFilter) {
+        const ordered = getOrderedRunsForModel(activeModelFilter);
+        if (ordered.length > 0) {
+          let curIdx = ordered.findIndex(r => r.id === selectedRunId);
+          if (curIdx < 0) curIdx = ordered.length - 1;
+          const cur = ordered[curIdx];
+          stepperHtml = `<span class="run-stepper" aria-label="Step through model runs">
+            <button type="button" class="step-btn" id="btnStepPrev" title="Previous run (Left Arrow)" aria-label="Previous run" ${curIdx <= 0 ? 'disabled' : ''}>←</button>
+            <span class="step-label"><strong>Run ${cur.modelVersion || (curIdx + 1)}</strong> of ${ordered.length} · ${esc(cur.harbourName)}</span>
+            <button type="button" class="step-btn" id="btnStepNext" title="Next run (Right Arrow)" aria-label="Next run" ${curIdx >= ordered.length - 1 ? 'disabled' : ''}>→</button>
+          </span>`;
+        }
+      }
       modelFilterBar.innerHTML = [
         `<button type="button" class="filter-pill ${!activeModelFilter ? 'active' : ''}" data-mid="">All Models</button>`,
         ...models.map(m => `<button type="button" class="filter-pill ${activeModelFilter === m.id ? 'active' : ''}" data-mid="${esc(m.id)}">${esc(m.name)}</button>`),
+        stepperHtml,
       ].join('');
       modelFilterBar.querySelectorAll('.filter-pill').forEach(btn => {
         btn.addEventListener('click', () => {
           activeModelFilter = btn.dataset.mid || null;
           orb.highlightModel(activeModelFilter);
-          renderModelFilterBar();
           lineageList.querySelectorAll('.lineage-card').forEach(card => {
             card.style.opacity = (!activeModelFilter || card.dataset.modelId === activeModelFilter) ? '1' : '0.48';
           });
           if (activeModelFilter) {
-            const firstOfModel = galleryRuns.find(r => (r.modelId || r.modelName) === activeModelFilter);
-            if (firstOfModel) selectRun(firstOfModel.id, true);
+            const ordered = getOrderedRunsForModel(activeModelFilter);
+            const latestOfModel = ordered.at(-1);
+            if (latestOfModel) selectRun(latestOfModel.id, true, true);
+            else renderModelFilterBar();
           } else {
+            renderModelFilterBar();
             orb.resetView();
           }
         });
       });
+      document.getElementById('btnStepPrev')?.addEventListener('click', () => stepActiveModel(-1));
+      document.getElementById('btnStepNext')?.addEventListener('click', () => stepActiveModel(1));
     }
+
+    window.addEventListener('keydown', (ev) => {
+      if (!activeModelFilter) return;
+      const tag = (ev.target && ev.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (ev.key === 'ArrowLeft') { ev.preventDefault(); stepActiveModel(-1); }
+      else if (ev.key === 'ArrowRight') { ev.preventDefault(); stepActiveModel(1); }
+    });
 
     function renderLineageLedger() {
       const groups = new Map();
