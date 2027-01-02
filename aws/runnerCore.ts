@@ -9,6 +9,11 @@ import {
   topLevelOf,
 } from '../sim/economy.js';
 import { buildOrganicGrid } from '../sim/organicGrid.js';
+import {
+  buildHallOfFamePromptHint,
+  computeHallOfFame,
+  type HallOfFameClaim,
+} from '../sim/milestones.js';
 import { SCANDI_PALETTE } from '../sim/palette.js';
 import {
   OPEN_QUAY_SOFT_CAP,
@@ -196,6 +201,8 @@ export interface GalleryStore {
   };
   /** Latest distilled semantic brief per modelId, fed into that model's next sprint */
   modelBriefs?: Record<string, ModelSemanticBrief>;
+  /** Deterministically verified chronological architectural firsts across runs */
+  hallOfFame?: HallOfFameClaim[];
   runs: GalleryRunEntry[];
 }
 
@@ -228,7 +235,7 @@ export function sanitizeSupervisorSteer(raw: unknown): string {
     .replace(/[<>{}`]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 180);
+    .slice(0, 260);
 }
 
 export function sanitizeHarbourName(raw: unknown, fallback: string): string {
@@ -560,6 +567,7 @@ async function runSingleValeTurn(
   grid: OrganicGrid,
   secrets: RunnerSecrets,
   fetchImpl: typeof fetch,
+  hallOfFameHint = '',
 ): Promise<{ usedLive: boolean; held?: string }> {
   const map = indexBlocks(vale.blocks);
   const mat: Materials = { ...vale.days.at(-1)!.metrics.materials };
@@ -623,6 +631,7 @@ async function runSingleValeTurn(
     carriedHint,
     bounceHint,
     supervisorHint,
+    hallOfFameHint,
     'Allowed ops:',
     `- {"op":"place_quay","cellId":<int>} stone quay/pier/plaza from connected candidates (blocked if >=${OPEN_QUAY_SOFT_CAP} open quays unbuilt): ${JSON.stringify(cands.quays.slice(0, 14))}`,
     `- {"op":"place_green","cellId":<int>} coastal park/wooded tree space (cannot be built over; adds breathing room): ${JSON.stringify(cands.greens.slice(0, 12))}`,
@@ -746,12 +755,21 @@ async function runDailySupervisorReview(
   const openPlots = latestMetrics.quayCount - latestMetrics.buildingCount;
   const recentBounces = vale.days.slice(-RUNS_PER_DAY).flatMap(d => d.bounces.map(b => b.code));
 
+  const isClosingReview = turn >= MAX_TURNS;
+  const runNum = vale.modelVersion || 1;
+  const priorBriefLine = vale.carriedSteer
+    ? `Prior rolling model brief (from Runs 1..${Math.max(1, runNum - 1)}): ${vale.carriedSteer}`
+    : 'Prior rolling model brief: none (Run 1 for this model).';
+
   const prompt = [
-    `You are the daily architectural supervisor reviewing "${vale.harbourName}" (built by ${vale.modelName || vale.model}) at the end of Day ${dayNum} of ${SPRINT_DAYS}.`,
+    `You are the daily architectural supervisor reviewing "${vale.harbourName}" (Run ${runNum} by ${vale.modelName || vale.model}) at the end of Day ${dayNum} of ${SPRINT_DAYS}.`,
+    priorBriefLine,
     `Metrics: blocks=${latestMetrics.blockCount}, quays=${latestMetrics.quayCount}, greens=${latestMetrics.greenCount ?? 0}, bridges=${latestMetrics.bridgeCount ?? 0}, developedPlots=${latestMetrics.buildingCount}, openPlots=${openPlots}, workshops=${latestMetrics.workshopCount}, lighthouses=${latestMetrics.lighthouseCount}, maxHeight=L${latestMetrics.maxHeight}, wallColorsUsed=${uniqueColors}, gatePassRate=${vale.passRate}%.`,
     `Recent gate bounces (last 24h): ${recentBounces.length ? recentBounces.join(', ') : 'none'}.`,
     SUPERVISOR_RUBRIC,
-    'Return strict JSON: {"verdict":"balanced"|"flat_sprawl"|"monotone"|"cramped"|"stalled","score":<int 1-10>,"steer":"<one concrete architectural instruction <= 150 chars for the next 24h>"}',
+    isClosingReview
+      ? 'This is the CLOSING semantic review for this sprint. Synthesize the prior rolling brief and this run\'s outcome into ONE compact rolling playbook (<=240 chars, 2 to 3 concise rules separated by semicolons) for this model\'s NEXT run: retain unresolved habits, drop rules already mastered, and if basics are clean (>=90% pass, lighthouse built), push for higher-order craft (inner coves, open plazas, water/skybridges). Return strict JSON: {"verdict":"balanced"|"flat_sprawl"|"monotone"|"cramped"|"stalled","score":<int 1-10>,"steer":"<consolidated rolling brief <= 240 chars>"}'
+      : 'Return strict JSON: {"verdict":"balanced"|"flat_sprawl"|"monotone"|"cramped"|"stalled","score":<int 1-10>,"steer":"<one concrete architectural instruction <= 180 chars for the next 24h>"}',
   ].join('\n');
 
   const res = await callProviderJson(SUPERVISOR_PROFILE, prompt, 400, 0.3, secrets, fetchImpl);
@@ -778,6 +796,9 @@ async function runDailySupervisorReview(
   };
   if (!vale.supervisorNotes) vale.supervisorNotes = [];
   vale.supervisorNotes.push(note);
+  if (isClosingReview) {
+    vale.closingLesson = sanitizeSupervisorSteer(`${verdict} (${score}/10): ${steer}`);
+  }
   // Supervisor spend counts toward the harbour total and the spend ceiling
   vale.totalUsd = Number((vale.totalUsd + usd).toFixed(6));
   vale.totalTokens += res.tokensIn + res.tokensOut;
@@ -876,12 +897,27 @@ export function archiveFinishedSprintToGallery(
   const entryA = toEntry(store.valeA, 'left');
   const entryB = toEntry(store.valeB, 'right');
   const prepended = [entryA, entryB].filter(e => !existingIds.has(e.id));
+  const nextRuns = [...prepended, ...base.runs].slice(0, MAX_GALLERY_RUNS);
+  const hallOfFame = computeHallOfFame(
+    nextRuns.map(r => ({
+      id: r.id,
+      harbourName: r.harbourName,
+      modelName: r.modelName,
+      modelId: r.modelId,
+      modelVersion: r.modelVersion,
+      passRate: r.passRate,
+      totalBounces: r.totalBounces,
+      blocks: r.blocks,
+      turnsCompleted: Math.max(0, (r.days?.length || 1) - 1),
+    })),
+  );
 
   return {
     ...base,
     generatedAt: new Date().toISOString(),
     modelBriefs,
-    runs: [...prepended, ...base.runs].slice(0, MAX_GALLERY_RUNS),
+    hallOfFame,
+    runs: nextRuns,
   };
 }
 
@@ -1091,9 +1127,35 @@ export async function advanceHarbourSprint(params: {
   const [profA, profB] = selectRosterPair(sprintIdx, roster);
   const nextTurn = store.valeA.days.length;
 
+  const hofCandidates = [
+    ...(gallery?.runs || []).map(r => ({
+      id: r.id,
+      harbourName: r.harbourName,
+      modelName: r.modelName,
+      modelId: r.modelId,
+      modelVersion: r.modelVersion,
+      passRate: r.passRate,
+      totalBounces: r.totalBounces,
+      blocks: r.blocks,
+      turnsCompleted: Math.max(0, (r.days?.length || 1) - 1),
+    })),
+    ...[store.valeA, store.valeB].map(v => ({
+      id: `live-${v.id.toLowerCase()}`,
+      harbourName: v.harbourName,
+      modelName: v.modelName || v.foreman,
+      modelId: v.model,
+      modelVersion: v.modelVersion || 1,
+      passRate: v.passRate,
+      totalBounces: v.totalBounces,
+      blocks: v.blocks,
+      turnsCompleted: Math.max(0, v.days.length - 1),
+    })),
+  ];
+  const hallOfFameHint = buildHallOfFamePromptHint(computeHallOfFame(hofCandidates));
+
   const [resA, resB] = await Promise.all([
-    runSingleValeTurn(store.valeA, profA, nextTurn, store.meta.simSeed, grid, params.secrets, fetchImpl),
-    runSingleValeTurn(store.valeB, profB, nextTurn, store.meta.simSeed, grid, params.secrets, fetchImpl),
+    runSingleValeTurn(store.valeA, profA, nextTurn, store.meta.simSeed, grid, params.secrets, fetchImpl, hallOfFameHint),
+    runSingleValeTurn(store.valeB, profB, nextTurn, store.meta.simSeed, grid, params.secrets, fetchImpl, hallOfFameHint),
   ]);
 
   const heldDiags = [resA.held, resB.held].filter((x): x is string => Boolean(x));

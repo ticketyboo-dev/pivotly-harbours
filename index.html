@@ -2,20 +2,43 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#F7F5EE" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#151B24" media="(prefers-color-scheme: dark)" />
   <title>Pivotly Harbours | Governed 3-Day LLM Comparison Bench</title>
   <meta name="description" content="Three-day governed LLM harbour builds settled in a procedural archipelago, with semantic memory carrying model-specific lessons into subsequent runs." />
+  <link rel="canonical" href="https://ticketyboo.dev/gallery.html" />
+  <link rel="alternate" type="text/markdown" href="/agents.md" title="Voluntary Agent Protocol" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Harbour Archipelago | ticketyboo developments" />
+  <meta property="og:site_name" content="ticketyboo developments" />
+  <meta property="og:title" content="Harbour Archipelago | Ian Horne | ticketyboo developments" />
   <meta property="og:description" content="Swapped LLMs building coastal harbours under deterministic gates, an enforced $0.02 cap, and a versioned semantic memory layer." />
   <meta property="og:url" content="https://ticketyboo.dev/gallery.html" />
   <meta property="og:image" content="https://ticketyboo.dev/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Harbour Archipelago | ticketyboo developments" />
+  <meta name="twitter:description" content="Swapped LLMs building coastal harbours under deterministic gates, an enforced $0.02 cap, and a versioned semantic memory layer." />
+  <meta name="twitter:image" content="https://ticketyboo.dev/og-card.png" />
   <link rel="icon" href="/favicon.png" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://ticketyboo.dev/gallery.html",
+        "url": "https://ticketyboo.dev/gallery.html",
+        "name": "Harbour Archipelago | ticketyboo developments",
+        "description": "Three-day governed LLM harbour builds settled in a procedural archipelago, with semantic memory carrying model-specific lessons into subsequent runs.",
+        "isPartOf": { "@id": "https://ticketyboo.dev/#website" }
+      }
+    ]
+  }
+  </script>
   <link rel="stylesheet" href="/web/site.css" />
   <style>
     /* 3D Water-World Orb Stage */
@@ -282,6 +305,71 @@
       margin-bottom: 4px;
     }
 
+    /* Hall of Fame · Architectural Firsts */
+    .hof-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px;
+    }
+    .hof-card {
+      padding: 11px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+      display: grid;
+      gap: 4px;
+      align-content: start;
+      text-align: left;
+    }
+    .hof-card.claimed {
+      border-color: var(--ochre);
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+    .hof-card.claimed:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .hof-card.unclaimed {
+      border-style: dashed;
+      background: var(--paper);
+      opacity: 0.82;
+    }
+    .hof-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .hof-star {
+      font-size: 13px;
+      line-height: 1;
+      color: var(--ochre);
+    }
+    .hof-card.unclaimed .hof-star { color: var(--muted); opacity: 0.6; }
+    .hof-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+    .hof-winner {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10.5px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .hof-meta {
+      font-size: 11px;
+      line-height: 1.4;
+      color: var(--muted);
+    }
+
     /* LLM Lineage Ledger (v1 -> v2 -> v3 grouped by model) */
     .lineage-list {
       display: grid;
@@ -469,6 +557,7 @@
       cursor: pointer;
     }
     .mini-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .mini-btn.primary { background: var(--accent); border-color: var(--accent); color: #FFFDF8; }
     .scrubber-row {
       display: flex;
       align-items: center;
@@ -607,7 +696,9 @@
       <section class="hero">
         <p class="eyebrow">Governed AI · Autonomous Harbour Builds</p>
         <h1>The Harbour Archipelago</h1>
-        <p>I built a coastal harbour <a href="/works.html">engine</a> and automated a rotation of LLMs. Same <a href="/works.html#pivotly">harness</a>, same rules, three days each, no human in the loop. Every completed harbour settles here as an island; tap any island to explore it.</p>
+        <p>A logic game for LLMs. I built a coastal harbour <a href="/works.html">engine</a> and automated a rotation of models, in pairs. Same <a href="/works.html#pivotly">harness</a>, same constraints, three days each, no human in the loop. At the close of each sprint, a semantic review folds what worked and what didn't into a rolling brief carried into that model's next run, so you can see how each run evolves across generations.</p>
+        <p>The experiment tracks repeatable, bounded work being pushed down to smaller, cheaper models as the guardrails and compounding feedback loops are iteratively tightened.</p>
+        <p>Each completed harbour settles here as an island. Tap any island or step through a model's runs below.</p>
       </section>
 
       <section class="orb-shell" aria-label="3D Harbour Archipelago">
@@ -619,7 +710,6 @@
             <button class="btn" id="btnOrbZoomOut" type="button" aria-label="Zoom out">-</button>
             <button class="btn" id="btnOrbDusk" type="button">Light: Dusk</button>
             <button class="btn" id="btnOrbPause" type="button">Pause Cruise</button>
-            <button class="btn" id="btnInspReceipts" type="button">[inspect receipts]</button>
           </div>
         </div>
 
@@ -639,6 +729,7 @@
               <span class="tc-badge" id="inspBadge"></span>
             </div>
             <div class="btn-group">
+              <button class="mini-btn" id="btnInspReceipts" type="button">[inspect receipts]</button>
               <button class="mini-btn" id="btnInspLeft" type="button">Compare Left ↓</button>
               <button class="mini-btn" id="btnInspRight" type="button">Compare Right ↓</button>
             </div>
@@ -736,6 +827,12 @@
         </div>
       </details>
 
+      <section id="hall-of-fame">
+        <h2 class="kicker">Hall of Fame · Architectural Firsts</h2>
+        <p class="section-lead">Deterministically verified milestones open to every model in rotation. The first run to clear a structural primitive under JankGate rules claims the permanent record; unclaimed milestones are announced to models during active sprints.</p>
+        <div class="hof-grid" id="hallOfFameGrid"></div>
+      </section>
+
       <section id="model-lineage">
         <h2 class="kicker">Semantic Layer · Model Progression Across Sprints</h2>
         <p class="section-lead">At the close of each three-day sprint, a semantic review pulls out what worked and what didn't and carries those model-specific lessons into that LLM's subsequent runs (Run 1 → Run 2 → Run 3). Up to 30 recent islands sit on the water above, while this ledger keeps three months of builds grouped by model. Hover a model to highlight its lineage lanes, or click any run chip to inspect its receipts.</p>
@@ -762,7 +859,7 @@
             </tr>
             <tr>
               <td><strong>3. Deterministic Gates &amp; Semantic Memory</strong></td>
-              <td>Every proposed build runs every four hours (18 runs across three days, up to 6 ops/run) through structural checks. At sprint close, the semantic supervisor records one versioned lesson carried forward into that LLM's next sprint.</td>
+              <td>Every proposed build runs every four hours (18 runs across three days, up to 6 ops/run) through structural checks. At sprint close, the semantic review synthesises what worked and what didn't with prior notes into a compact rolling brief carried into that LLM's next sprint.</td>
             </tr>
             <tr>
               <td><strong>4. Hard Cost Cap</strong></td>
@@ -784,12 +881,14 @@
   <script type="module">
     import { mountHarbour } from '/web/harbourStage.ts';
     import { mountWorldOrb, MAX_ORB_ISLANDS } from '/web/worldOrb.ts';
+    import { computeHallOfFame } from '/sim/milestones.ts';
 
     const worldOrbCanvas = document.getElementById('worldOrbCanvas');
     const orbTooltip = document.getElementById('orbTooltip');
     const orbCount = document.getElementById('orbCount');
     const modelFilterBar = document.getElementById('modelFilterBar');
     const compareDetails = document.getElementById('compareDetails');
+    const hallOfFameGrid = document.getElementById('hallOfFameGrid');
     const lineageList = document.getElementById('lineageList');
     const inspReceiptsDrawer = document.getElementById('inspReceiptsDrawer');
     const inspReceiptsBody = document.getElementById('inspReceiptsBody');
@@ -815,6 +914,7 @@
     let activeLeft = null;
     let activeRight = null;
     let activeStarter = [];
+    let galleryGridSeed = 1337;
     let galleryRuns = [];
     let modelBriefs = {};
     let selectedRunId = null;
@@ -840,6 +940,23 @@
     function shortModel(vale) {
       if (vale.modelName) return vale.modelName;
       return (vale.foreman || vale.model || '').replace(/^Pivotly\s*\+\s*/i, '');
+    }
+
+    function deriveCarriedSteer(run) {
+      if (run.carriedSteer) return run.carriedSteer;
+      if ((run.modelVersion || 1) <= 1) return 'Baseline Run 1 (no prior sprint memory).';
+      const key = run.modelId || run.modelName;
+      const parent = (run.parentRunId && galleryRuns.find(r => r.id === run.parentRunId))
+        || galleryRuns.find(r => (r.modelId || r.modelName) === key && (r.modelVersion || 1) === (run.modelVersion || 1) - 1);
+      if (parent?.closingLesson) return parent.closingLesson;
+      const parentSup = (parent?.supervisorNotes || []).at(-1);
+      if (parentSup?.steer) return `${parentSup.verdict} (${parentSup.score}/10): ${parentSup.steer}`;
+      if (parent) {
+        const pm = parent.finalMetrics || parent.days?.at(-1)?.metrics;
+        const summary = pm ? `${pm.blockCount} blk, H${pm.maxHeight}, ${parent.passRate}% gate pass` : `${parent.passRate}% gate pass`;
+        return `Carried forward from ${parent.harbourName} (Run ${parent.modelVersion || 1}: ${summary}).`;
+      }
+      return 'Prior sprint baseline carried forward.';
     }
 
     function deriveClosingLesson(run) {
@@ -997,13 +1114,9 @@
       document.getElementById('inspSpend').textContent = `$${sumSpend(run).toFixed(4)} / $${(run.budgetCapUsd || 0.02).toFixed(2)}`;
       document.getElementById('inspBuilt').textContent = `${fm.blockCount} blk · H${fm.maxHeight}`;
       document.getElementById('inspBounces').textContent = String(run.totalBounces ?? 0);
-      document.getElementById('inspSeed').textContent = `${run.jobParams?.seed ?? '-'} · ${runTurns} runs`;
+      document.getElementById('inspSeed').textContent = `${run.jobParams?.seed ?? run.jobParams?.gridSeed ?? galleryGridSeed} · ${runTurns} runs`;
 
-      document.getElementById('inspCarried').textContent = run.carriedSteer
-        ? run.carriedSteer
-        : (run.modelVersion || 1) <= 1
-          ? 'Baseline Run 1 (no prior sprint memory).'
-          : 'Prior run completed before semantic briefs were recorded.';
+      document.getElementById('inspCarried').textContent = deriveCarriedSteer(run);
       document.getElementById('inspClosing').textContent = deriveClosingLesson(run);
 
       if (inspReceiptsDrawer.classList.contains('open')) {
@@ -1023,6 +1136,7 @@
       if (open && selectedRunId) {
         const run = galleryRuns.find(r => r.id === selectedRunId);
         if (run) inspReceiptsBody.innerHTML = renderReceiptCol(run);
+        inspReceiptsDrawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       }
     });
 
@@ -1296,6 +1410,51 @@
       }
     });
 
+    function renderHallOfFame() {
+      if (!hallOfFameGrid) return;
+      const claims = computeHallOfFame(
+        galleryRuns.map(r => ({
+          id: r.id,
+          harbourName: r.harbourName,
+          modelName: r.modelName || shortModel(r),
+          modelId: r.modelId || r.model || '',
+          modelVersion: r.modelVersion || 1,
+          passRate: r.passRate ?? 0,
+          totalBounces: r.totalBounces ?? 0,
+          blocks: r.blocks || [],
+          turnsCompleted: Math.max(0, (r.days?.length || 1) - 1),
+        })),
+      );
+
+      hallOfFameGrid.innerHTML = claims.map(c => {
+        if (c.claimedBy) {
+          return `<button type="button" class="hof-card claimed" data-hof-run="${esc(c.claimedBy.runId)}">
+            <div class="hof-top"><span>Claimed</span><span class="hof-star" aria-hidden="true">★</span></div>
+            <div class="hof-title">${esc(c.title)}</div>
+            <div class="hof-winner">${esc(c.claimedBy.modelName)} · Run ${esc(c.claimedBy.modelVersion)}</div>
+            <div class="hof-meta">${esc(c.claimedBy.harbourName)} · click to focus island</div>
+          </button>`;
+        }
+        return `<div class="hof-card unclaimed">
+          <div class="hof-top"><span>Open</span><span class="hof-star" aria-hidden="true">☆</span></div>
+          <div class="hof-title">${esc(c.title)}</div>
+          <div class="hof-meta">${esc(c.description)}</div>
+        </div>`;
+      }).join('');
+
+      hallOfFameGrid.querySelectorAll('[data-hof-run]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const runId = btn.getAttribute('data-hof-run');
+          if (!runId) return;
+          activeModelFilter = null;
+          orb.highlightModel(null);
+          renderModelFilterBar();
+          selectRun(runId, true, false);
+          worldOrbCanvas.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      });
+    }
+
     async function loadAllData() {
       stopPlay();
       const [weekRes, galRes] = await Promise.all([
@@ -1305,6 +1464,7 @@
       baseDrip = await weekRes.json();
       const gal = await galRes.json();
       activeStarter = baseDrip.starter || gal.starter || [];
+      galleryGridSeed = gal.gridSeed ?? baseDrip.meta?.gridSeed ?? 1337;
       activeLeft = baseDrip.valeA;
       activeRight = baseDrip.valeB;
       modelBriefs = gal.modelBriefs || {};
@@ -1314,10 +1474,25 @@
       orbCount.textContent = `${onOrbCount} ${onOrbCount === 1 ? 'island' : 'islands'} on sea · ${galleryRuns.length} archived (72 max)`;
 
       const requestedRunId = new URLSearchParams(window.location.search).get('run');
-      const initialRun = (requestedRunId && galleryRuns.find(r => r.id === requestedRunId)) || galleryRuns[0];
+      let initialRun = (requestedRunId && galleryRuns.find(r => r.id === requestedRunId)) || galleryRuns[0];
+      if (!requestedRunId && galleryRuns.length > 0) {
+        const flashRun = galleryRuns.find(r => /gemini.*flash/i.test(r.modelName || r.modelId || ''));
+        if (flashRun) {
+          activeModelFilter = flashRun.modelId || flashRun.modelName;
+          const orderedFlash = getOrderedRunsForModel(activeModelFilter);
+          initialRun = orderedFlash[orderedFlash.length - 1] || flashRun;
+        }
+      }
       orb.setRuns(galleryRuns, initialRun?.id || null);
+      if (activeModelFilter) orb.highlightModel(activeModelFilter);
+      renderHallOfFame();
       renderModelFilterBar();
       renderLineageLedger();
+      if (activeModelFilter) {
+        lineageList.querySelectorAll('.lineage-card').forEach(card => {
+          card.style.opacity = card.dataset.modelId === activeModelFilter ? '1' : '0.48';
+        });
+      }
       if (initialRun) selectRun(initialRun.id, Boolean(requestedRunId));
 
       curDay = Math.min(activeLeft.days.length, activeRight.days.length) - 1;

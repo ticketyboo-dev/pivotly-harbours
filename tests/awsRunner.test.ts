@@ -9,6 +9,7 @@ import {
   type ExtendedDripStore,
   type GalleryStore,
 } from '../aws/runnerCore.js';
+import { computeHallOfFame } from '../sim/milestones.js';
 
 describe('AWS Harbour Runner Security & Lifecycle Bubble', () => {
   it('strictly sanitizes untrusted LLM directives and harbour names', () => {
@@ -279,5 +280,72 @@ describe('AWS Harbour Runner Security & Lifecycle Bubble', () => {
     expect(nextCycle.store.valeA.parentRunId).toBe(rotated.gallery?.runs.find(r => r.modelId === 'google/gemini-3.5-flash-lite')?.id);
     expect(nextCycle.store.valeA.carriedSteer).toContain('waterfront lighthouse');
     expect(sawCarriedMemory).toBe(true);
+  });
+
+  it('computes chronological Hall of Fame firsts and announces unclaimed milestones to models', async () => {
+    const olderRun = {
+      id: 'run-old',
+      harbourName: 'Alderport',
+      modelName: 'Gemini Flash',
+      modelId: 'google/gemini-3.5-flash-lite',
+      modelVersion: 1,
+      passRate: 100,
+      totalBounces: 0,
+      turnsCompleted: 18,
+      blocks: [
+        { cellId: 1, level: 0, kind: 'quay' as const, color: '#DCD4C6' },
+        { cellId: 2, level: 1, kind: 'arcade' as const, color: '#F4EFE4' },
+        { cellId: 1, level: 3, kind: 'lighthouse' as const, color: '#F4EFE4' },
+      ],
+    };
+    const newerRun = {
+      id: 'run-new',
+      harbourName: 'Fenwick',
+      modelName: 'gpt-oss-120b',
+      modelId: 'openai/gpt-oss-120b',
+      modelVersion: 1,
+      passRate: 96,
+      totalBounces: 1,
+      turnsCompleted: 18,
+      blocks: [
+        { cellId: 2, level: 1, kind: 'arcade' as const, color: '#F4EFE4' },
+        { cellId: 3, level: 2, kind: 'arcade' as const, color: '#F4EFE4' },
+        { cellId: 3, level: 3, kind: 'arcade' as const, color: '#F4EFE4' },
+      ],
+    };
+
+    const claims = computeHallOfFame([newerRun, olderRun]);
+    const byId = new Map(claims.map(c => [c.id, c]));
+    expect(byId.get('first_water_bridge')?.claimedBy?.runId).toBe('run-old');
+    expect(byId.get('first_lighthouse')?.claimedBy?.runId).toBe('run-old');
+    expect(byId.get('first_skybridge')?.claimedBy?.runId).toBe('run-new');
+    expect(byId.get('first_double_arch')?.claimedBy?.runId).toBe('run-new');
+    expect(byId.get('first_clean_sweep')?.claimedBy).toBeNull();
+
+    let sawHallOfFamePrompt = false;
+    const mockFetch: typeof fetch = async (_input, init) => {
+      const body = JSON.parse(String(init?.body || '{}'));
+      const text = String(body?.messages?.[0]?.content || '');
+      if (text.includes('Hall of Fame') && text.includes('Skybridge')) {
+        sawHallOfFamePrompt = true;
+      }
+      const isName = text.includes('coastal harbour village name');
+      return new Response(
+        JSON.stringify({
+          choices: [{ message: { content: isName ? '{"name":"Covebay"}' : '{"directives":[{"op":"leave_alone"}]}' } }],
+          usage: { prompt_tokens: 400, completion_tokens: 60 },
+        }),
+        { status: 200 },
+      );
+    };
+
+    await advanceHarbourSprint({
+      currentStore: null,
+      currentGallery: null,
+      secrets: { openrouterApiKey: 'k-or' },
+      now: new Date('2027-01-02T00:00:00Z'),
+      fetchImpl: mockFetch,
+    });
+    expect(sawHallOfFamePrompt).toBe(true);
   });
 });
